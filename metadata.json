@@ -1,0 +1,6 @@
+{
+  "name": "Folio — FLTK C++17 Word Processor",
+  "description": "Interactive preview and complete C++17 FLTK source workspace for Folio, an ultra-low-memory Linux Markdown word processor with Pandoc, Typst/LaTeX, Hunspell, MuPDF, and libzip.",
+  "requestFramePermissions": [],
+  "majorCapabilities": []
+}

@@ -1,0 +1,20 @@
+Folio — Ultra-Lightweight FLTK C++17 Word Processor
+Copyright (C) 2026 Andrew D. Harris <andrew2325@gmail.com>
+with help from Gemini
+
+SPDX-License-Identifier: GPL-3.0-or-later
+
+This project is licensed under the GNU General Public License, Version 3
+or (at your option) any later version (GPL-3.0-or-later).
+
+This program is free software: you may redistribute it and/or modify it
+under the terms of the GNU General Public License as published by the
+Free Software Foundation, either version 3 of the License, or any later
+version. It is distributed without warranty of any kind, including the
+implied warranties of merchantability or fitness for a particular purpose.
+
+Full license text:
+  https://www.gnu.org/licenses/gpl-3.0.txt
+
+To fetch the canonical GNU GPLv3 text into this file on Linux:
+  curl -fsSL https://www.gnu.org/licenses/gpl-3.0.txt -o COPYING

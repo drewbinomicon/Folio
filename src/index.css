@@ -1,0 +1,44 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+    --font-serif: 'Source Serif 4', Georgia, serif;
+    --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, monospace;
+  }
+
+  body {
+    font-family: var(--font-sans);
+    background-color: #f3f4f6;
+    color: #0f172a;
+    margin: 0;
+  }
+}
+
+.font-editor {
+  font-family: var(--font-mono);
+}
+
+.font-paper {
+  font-family: var(--font-serif);
+}
+
+/* Crisp custom scrollbars reminiscent of minimalist X11/FLTK workspaces */
+::-webkit-scrollbar {
+  width: 9px;
+  height: 9px;
+}
+
+::-webkit-scrollbar-track {
+  background: #e9ecef;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #bcc4ce;
+  border: 2px solid #e9ecef;
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #94a0ae;
+}

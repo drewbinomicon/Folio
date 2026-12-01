@@ -1,0 +1,139 @@
+import React, { useState } from 'react';
+import { Copy, Check, FileCode2, Download } from 'lucide-react';
+import { CPP_SOURCE_FILES } from '../data/cppSourceFiles';
+
+interface SourceExplorerProps {
+  onDownloadBundle: () => void;
+}
+
+export const SourceExplorer: React.FC<SourceExplorerProps> = ({ onDownloadBundle }) => {
+  const [selectedPath, setSelectedPath] = useState<string>(CPP_SOURCE_FILES[0].path);
+  const [copied, setCopied] = useState(false);
+
+  const activeFile =
+    CPP_SOURCE_FILES.find((f) => f.path === selectedPath) ?? CPP_SOURCE_FILES[0];
+  const lines = activeFile.content.split('\n');
+
+  const handleCopy = async () => {
+    try {
+      await navigator.clipboard.writeText(activeFile.content);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1800);
+    } catch {
+      // Clipboard write unavailable
+    }
+  };
+
+  return (
+    <div className="mx-auto max-w-[1320px] px-6 py-6">
+      <div className="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-slate-200">
+        <div>
+          <h1 className="text-xl font-bold tracking-tight text-slate-950">
+            Folio C++17 Source Repository
+          </h1>
+          <p className="mt-1 text-sm text-slate-600">
+            {CPP_SOURCE_FILES.length} files · GPL-3.0-or-later · Copyright (C) 2026 Andrew D. Harris &lt;andrew2325@gmail.com&gt; with help from Gemini
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={onDownloadBundle}
+          className="inline-flex items-center gap-2 rounded-md bg-slate-900 px-4 py-2 text-xs font-medium text-white hover:bg-slate-800 transition-colors whitespace-nowrap"
+        >
+          <Download className="h-3.5 w-3.5" />
+          Download Complete ZIP
+        </button>
+      </div>
+
+      <div className="mt-5 grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+        {/* File Tree */}
+        <aside className="lg:col-span-3 rounded-lg border border-slate-200 bg-white overflow-hidden">
+          <div className="px-3.5 py-2.5 border-b border-slate-200 bg-slate-50 text-xs font-semibold text-slate-700">
+            folio/
+          </div>
+          <ul className="divide-y divide-slate-100">
+            {CPP_SOURCE_FILES.map((file) => {
+              const isSelected = file.path === activeFile.path;
+              return (
+                <li key={file.path}>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSelectedPath(file.path);
+                      setCopied(false);
+                    }}
+                    className={`flex w-full items-center gap-2.5 px-3.5 py-2.5 text-left font-editor text-xs transition-colors ${
+                      isSelected
+                        ? 'bg-[#2C66A8] text-white font-medium'
+                        : 'text-slate-700 hover:bg-slate-50'
+                    }`}
+                  >
+                    <FileCode2
+                      className={`h-3.5 w-3.5 shrink-0 ${
+                        isSelected ? 'text-sky-100' : 'text-slate-400'
+                      }`}
+                    />
+                    <span className="truncate">{file.path}</span>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        </aside>
+
+        {/* Source Viewer */}
+        <section className="lg:col-span-9 rounded-lg border border-slate-200 bg-white overflow-hidden">
+          <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 border-b border-slate-200 bg-slate-50">
+            <div className="min-w-0">
+              <div className="font-editor text-sm font-semibold text-slate-900">
+                {activeFile.path}
+              </div>
+              <div className="text-xs text-slate-600 mt-0.5">
+                {activeFile.summary}
+              </div>
+            </div>
+            <div className="flex items-center gap-3 shrink-0">
+              <span className="font-mono text-xs tabular-nums text-slate-500">
+                {lines.length} lines
+              </span>
+              <button
+                type="button"
+                onClick={handleCopy}
+                className="inline-flex items-center gap-1.5 rounded border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 transition-colors"
+              >
+                {copied ? (
+                  <>
+                    <Check className="h-3.5 w-3.5 text-emerald-700" />
+                    Copied
+                  </>
+                ) : (
+                  <>
+                    <Copy className="h-3.5 w-3.5 text-slate-500" />
+                    Copy File
+                  </>
+                )}
+              </button>
+            </div>
+          </div>
+
+          <div className="max-h-[68vh] overflow-auto bg-[#0F172A] text-slate-100">
+            <table className="w-full border-collapse font-editor text-xs leading-[1.6]">
+              <tbody>
+                {lines.map((line, i) => (
+                  <tr key={i} className="hover:bg-slate-800/40">
+                    <td className="w-12 select-none border-r border-slate-800 px-3 py-0.5 text-right text-slate-500 tabular-nums align-top">
+                      {i + 1}
+                    </td>
+                    <td className="whitespace-pre px-4 py-0.5 text-slate-100">
+                      {line || ' '}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+    </div>
+  );
+};
