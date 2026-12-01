@@ -7,7 +7,7 @@ export interface ProjectSourceFile {
 
 const GPL_HEADER_LINES = [
   'Folio — Ultra-Lightweight FLTK C++17 Word Processor',
-  'Copyright (C) 2026 Andrew D. Harris <andrew2325@gmail.com> with help from Gemini',
+  'Copyright (C) 2026 Andrew D. Harris <andrew2325@gmail.com> with the help of Gemini',
   'SPDX-License-Identifier: GPL-3.0-or-later',
 ];
 
@@ -25,10 +25,9 @@ function applyGplHeader(file: ProjectSourceFile): ProjectSourceFile {
 const LICENSE_FILE: ProjectSourceFile = {
   path: 'LICENSE',
   language: 'text',
-  summary: 'GNU General Public License v3.0 or later (GPL-3.0-or-later) notice crediting Andrew D. Harris with help from Gemini.',
+  summary: 'GNU General Public License v3.0 or later (GPL-3.0-or-later) notice crediting Andrew D. Harris with the help of Gemini.',
   content: `Folio — Ultra-Lightweight FLTK C++17 Word Processor
-Copyright (C) 2026 Andrew D. Harris <andrew2325@gmail.com>
-with help from Gemini
+Copyright (C) 2026 Andrew D. Harris <andrew2325@gmail.com> with the help of Gemini
 
 SPDX-License-Identifier: GPL-3.0-or-later
 
@@ -125,7 +124,7 @@ sudo make install
 
 ## License & Credits
 
-Copyright (C) 2026 Andrew D. Harris <andrew2325@gmail.com> with help from Gemini.
+Copyright (C) 2026 Andrew D. Harris <andrew2325@gmail.com> with the help of Gemini.
 Licensed under GPL-3.0-or-later. See LICENSE for details.
 `,
 };

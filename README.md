@@ -154,6 +154,6 @@ make release MUPDF_LIBS="-lmupdf -lmupdf-third -lfreetype -lharfbuzz -ljbig2dec 
 
 ## License & Credits
 
-Copyright (C) 2026 **Andrew D. Harris** `<andrew2325@gmail.com>` with help from Gemini.
+Copyright (C) 2026 **Andrew D. Harris** `<andrew2325@gmail.com>` with the help of Gemini.
 
 Licensed under the **GNU General Public License v3.0 or later (`GPL-3.0-or-later`)**. See [`LICENSE`](LICENSE) for details.

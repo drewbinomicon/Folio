@@ -32,7 +32,7 @@ export const SourceExplorer: React.FC<SourceExplorerProps> = ({ onDownloadBundle
             Folio C++17 Source Repository
           </h1>
           <p className="mt-1 text-sm text-slate-600">
-            {CPP_SOURCE_FILES.length} files · GPL-3.0-or-later · Copyright (C) 2026 Andrew D. Harris &lt;andrew2325@gmail.com&gt; with help from Gemini
+            {CPP_SOURCE_FILES.length} files · GPL-3.0-or-later · Copyright (C) 2026 Andrew D. Harris &lt;andrew2325@gmail.com&gt; with the help of Gemini
           </p>
         </div>
         <button
