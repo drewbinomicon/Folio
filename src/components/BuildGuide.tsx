@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Copy, Check } from 'lucide-react';
 
-type DistroId = 'trixie' | 'ubuntu' | 'fedora' | 'arch';
+type DistroId = 'trixie' | 'ubuntu' | 'fedora' | 'arch' | 'win32';
 
 const DISTRO_GUIDES: Record<
   DistroId,
@@ -65,6 +65,25 @@ make release
 make check-deps
 make release
 ./folio`,
+  },
+  win32: {
+    label: 'Windows 95–11 (win32/)',
+    note: 'Standalone ~45 KB Win32 C99 binary targeting PE Subsystem 4.0 and i486 using ANSI Win32 APIs and RICHED32.DLL. Zero external DLLs; includes native GDI printing with margins, headers, and footers.',
+    commands: `# Option 1: Cross-compile win32/folio.exe from Linux / Raspberry Pi OS / Ubuntu
+sudo apt install -y gcc-mingw-w64-i686
+cd win32
+make
+
+# Option 2: Native MinGW32 on Windows
+cd win32
+mingw32-make CC=gcc WINDRES=windres
+
+# Option 3: Visual C++ 6.0 / Legacy Windows SDK (cl.exe)
+rc folio.rc
+cl /O1 /DWIN32_LEAN_AND_MEAN /DWINVER=0x0400 /D_WIN32_WINDOWS=0x0400 \\
+  main.c pipeline_win32.c folio.res \\
+  user32.lib gdi32.lib comdlg32.lib comctl32.lib shell32.lib \\
+  /link /SUBSYSTEM:WINDOWS,4.0 /OUT:folio.exe`,
   },
 };
 

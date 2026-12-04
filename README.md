@@ -152,6 +152,18 @@ make release MUPDF_LIBS="-lmupdf -lmupdf-third -lfreetype -lharfbuzz -ljbig2dec 
 
 ---
 
+## Win32 Edition (`win32/`) — Windows 95 through Windows 11
+
+A separate, barebones pure-Win32 C99 edition lives in [`win32/`](win32/README.md). It targets **PE Subsystem 4.0 (`WINVER=0x0400`)** and `i486` using ANSI Win32 APIs and `RICHED32.DLL` so a single ~45 KB `folio.exe` runs natively on **Windows 95, 98, ME, NT 4.0, 2000, XP, Vista, 7, 8, 10, and 11** with zero external DLLs—complete with live outline navigation, native `PageSetupDlgA` margins, running headers/footers, native GDI printing (`Ctrl+P`), and optional async `pandoc.exe` / `typst.exe` export.
+
+```bash
+# Cross-compile win32/folio.exe from Linux / Raspberry Pi OS / Ubuntu
+sudo apt install -y gcc-mingw-w64-i686
+cd win32 && make
+```
+
+---
+
 ## License & Credits
 
 Copyright (C) 2026 **Andrew D. Harris** `<andrew2325@gmail.com>` with the help of Gemini.

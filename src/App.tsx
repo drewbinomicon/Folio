@@ -20,6 +20,8 @@ import {
   MessageSquareQuote,
   Download,
   SlidersHorizontal,
+  FileDown,
+  ChevronDown,
 } from 'lucide-react';
 import { OutlinePane } from './components/OutlinePane';
 import {
@@ -46,7 +48,13 @@ import {
   type PageSetupConfig,
 } from './types/pageSetup';
 import { buildZipArchive, inspectZipBuffer } from './utils/zipBuilder';
+import {
+  EXPORT_FORMATS,
+  exportDocumentAs,
+  type ClientExportFormat,
+} from './utils/documentExporters';
 import { CPP_SOURCE_FILES } from './data/cppSourceFiles';
+import { WIN32_SOURCE_FILES } from './data/win32SourceFiles';
 
 type ActiveTab = 'editor' | 'pipeline' | 'source' | 'build';
 
@@ -80,9 +88,12 @@ export default function App() {
   const [customCiteKey, setCustomCiteKey] = useState<string>('macfarlane2024');
   const [pageSetup, setPageSetup] = useState<PageSetupConfig>(DEFAULT_PAGE_SETUP);
   const [pageSetupOpen, setPageSetupOpen] = useState<boolean>(false);
+  const [exportMenuPos, setExportMenuPos] = useState<{ left: number; top: number } | null>(null);
 
   const editorRef = useRef<MarkdownEditorHandle | null>(null);
   const openFileInputRef = useRef<HTMLInputElement | null>(null);
+  const exportBtnRef = useRef<HTMLButtonElement | null>(null);
+  const exportMenuRef = useRef<HTMLDivElement | null>(null);
   const compileTimerRef = useRef<number | null>(null);
 
   const headings = useMemo(() => extractOutline(markdown), [markdown]);
@@ -128,16 +139,20 @@ export default function App() {
   }, []);
 
   const handleDownloadSourceBundle = useCallback(() => {
-    const zipBlob = buildZipArchive(
-      CPP_SOURCE_FILES.map((f) => ({
+    const zipBlob = buildZipArchive([
+      ...CPP_SOURCE_FILES.map((f) => ({
         path: `folio/${f.path}`,
         content: f.content,
-      }))
-    );
+      })),
+      ...WIN32_SOURCE_FILES.map((f) => ({
+        path: `folio/${f.path}`,
+        content: f.content,
+      })),
+    ]);
     const url = URL.createObjectURL(zipBlob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = 'folio-cpp17-source.zip';
+    a.download = 'folio-source.zip';
     document.body.appendChild(a);
     a.click();
     a.remove();
@@ -150,18 +165,70 @@ export default function App() {
   }, [markdown, triggerCompilePreview]);
 
   const handleExportMarkdownFile = useCallback(() => {
-    const blob = new Blob([markdown], { type: 'text/markdown;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = fileName.endsWith('.md') ? fileName : `${fileName}.md`;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    URL.revokeObjectURL(url);
+    const outName = exportDocumentAs(
+      'md',
+      fileName,
+      markdown,
+      pipelineSettings.cslStyle,
+      pageSetup
+    );
     setIsDirty(false);
-    triggerCompilePreview(markdown, 'Exported & compiled');
-  }, [markdown, fileName, triggerCompilePreview]);
+    triggerCompilePreview(markdown, `Saved ${outName}`);
+  }, [markdown, fileName, pipelineSettings.cslStyle, pageSetup, triggerCompilePreview]);
+
+  const handleExportAs = useCallback(
+    (format: ClientExportFormat) => {
+      setExportMenuPos(null);
+      const outName = exportDocumentAs(
+        format,
+        fileName,
+        markdown,
+        pipelineSettings.cslStyle,
+        pageSetup
+      );
+      setCompileStatus(`Exported ${outName}`);
+    },
+    [fileName, markdown, pipelineSettings.cslStyle, pageSetup]
+  );
+
+  const toggleExportMenu = useCallback(() => {
+    if (exportMenuPos) {
+      setExportMenuPos(null);
+      return;
+    }
+    const btn = exportBtnRef.current;
+    if (!btn) return;
+    const rect = btn.getBoundingClientRect();
+    const menuWidth = 280;
+    const left = Math.max(8, Math.min(rect.left, window.innerWidth - menuWidth - 8));
+    setExportMenuPos({ left, top: rect.bottom + 4 });
+  }, [exportMenuPos]);
+
+  useEffect(() => {
+    if (!exportMenuPos) return;
+    const onMouseDown = (ev: MouseEvent) => {
+      const target = ev.target as Node;
+      if (
+        exportMenuRef.current?.contains(target) ||
+        exportBtnRef.current?.contains(target)
+      ) {
+        return;
+      }
+      setExportMenuPos(null);
+    };
+    const onKeyDown = (ev: KeyboardEvent) => {
+      if (ev.key === 'Escape') setExportMenuPos(null);
+    };
+    const onResize = () => setExportMenuPos(null);
+    window.addEventListener('mousedown', onMouseDown);
+    window.addEventListener('keydown', onKeyDown);
+    window.addEventListener('resize', onResize);
+    return () => {
+      window.removeEventListener('mousedown', onMouseDown);
+      window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('resize', onResize);
+    };
+  }, [exportMenuPos]);
 
   const handleImportFile = useCallback(
     async (file: File) => {
@@ -358,11 +425,28 @@ export default function App() {
               <button
                 type="button"
                 onClick={handleExportMarkdownFile}
-                title="Download .md & Compile Preview (Ctrl+S)"
+                title="Save .md & Compile Preview (Ctrl+S)"
                 className="inline-flex h-7 items-center gap-1.5 rounded border border-slate-300 bg-white px-2.5 text-xs font-medium text-slate-800 hover:bg-slate-50 whitespace-nowrap shrink-0"
               >
                 <Save className="h-3.5 w-3.5 text-slate-600" />
                 Save
+              </button>
+              <button
+                ref={exportBtnRef}
+                type="button"
+                onClick={toggleExportMenu}
+                aria-haspopup="menu"
+                aria-expanded={exportMenuPos !== null}
+                title="Export document as DOCX, ODT, RTF, HTML, LaTeX, Markdown, or Plain Text"
+                className={`inline-flex h-7 items-center gap-1.5 rounded border px-2.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
+                  exportMenuPos
+                    ? 'border-sky-700/50 bg-sky-50 text-sky-900'
+                    : 'border-slate-300 bg-white text-slate-800 hover:bg-slate-50'
+                }`}
+              >
+                <FileDown className="h-3.5 w-3.5 text-slate-600" />
+                Export As
+                <ChevronDown className="h-3 w-3 text-slate-500" />
               </button>
 
               <div className="mx-1.5 h-4 w-px bg-slate-300 shrink-0" />
@@ -621,6 +705,7 @@ export default function App() {
                 setCompileStatus(status);
                 setActiveTab('editor');
               }}
+              onExportFormat={handleExportAs}
             />
           )}
           {activeTab === 'source' && (
@@ -726,6 +811,44 @@ export default function App() {
         onWriteToYaml={handleSyncPageSetupToYaml}
         onClose={() => setPageSetupOpen(false)}
       />
+
+      {/* Export As Popover Menu (fixed so toolbar overflow-x never clips it) */}
+      {exportMenuPos && (
+        <div
+          ref={exportMenuRef}
+          role="menu"
+          aria-label="Export document format"
+          style={{ left: `${exportMenuPos.left}px`, top: `${exportMenuPos.top}px` }}
+          className="fixed z-50 w-72 rounded-md border border-slate-300 bg-white py-1.5 shadow-lg"
+        >
+          <div className="border-b border-slate-200 px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+            Export Document As
+          </div>
+          <div className="py-1">
+            {EXPORT_FORMATS.map((fmt) => (
+              <button
+                key={fmt.id}
+                type="button"
+                role="menuitem"
+                onClick={() => handleExportAs(fmt.id)}
+                className="flex w-full items-start justify-between gap-2 px-3 py-1.5 text-left hover:bg-sky-50 transition-colors"
+              >
+                <div className="min-w-0">
+                  <div className="text-xs font-medium text-slate-900">
+                    {fmt.label}
+                  </div>
+                  <div className="text-[11px] text-slate-500 truncate">
+                    {fmt.description}
+                  </div>
+                </div>
+                <span className="font-editor text-[11px] font-semibold text-sky-800 shrink-0 pt-0.5">
+                  {fmt.extension}
+                </span>
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

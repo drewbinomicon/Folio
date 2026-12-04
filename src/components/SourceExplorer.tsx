@@ -1,17 +1,34 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { Copy, Check, FileCode2, Download } from 'lucide-react';
 import { CPP_SOURCE_FILES } from '../data/cppSourceFiles';
+import { WIN32_SOURCE_FILES } from '../data/win32SourceFiles';
 
 interface SourceExplorerProps {
   onDownloadBundle: () => void;
 }
 
+type PlatformFilter = 'all' | 'linux' | 'win32';
+
 export const SourceExplorer: React.FC<SourceExplorerProps> = ({ onDownloadBundle }) => {
-  const [selectedPath, setSelectedPath] = useState<string>(CPP_SOURCE_FILES[0].path);
+  const allFiles = useMemo(
+    () => [
+      ...CPP_SOURCE_FILES.map((f) => ({ ...f, platform: 'linux' as const })),
+      ...WIN32_SOURCE_FILES,
+    ],
+    []
+  );
+
+  const [platformFilter, setPlatformFilter] = useState<PlatformFilter>('all');
+  const [selectedPath, setSelectedPath] = useState<string>(allFiles[0].path);
   const [copied, setCopied] = useState(false);
 
+  const visibleFiles = useMemo(() => {
+    if (platformFilter === 'all') return allFiles;
+    return allFiles.filter((f) => f.platform === platformFilter);
+  }, [allFiles, platformFilter]);
+
   const activeFile =
-    CPP_SOURCE_FILES.find((f) => f.path === selectedPath) ?? CPP_SOURCE_FILES[0];
+    visibleFiles.find((f) => f.path === selectedPath) ?? visibleFiles[0];
   const lines = activeFile.content.split('\n');
 
   const handleCopy = async () => {
@@ -29,30 +46,65 @@ export const SourceExplorer: React.FC<SourceExplorerProps> = ({ onDownloadBundle
       <div className="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-slate-200">
         <div>
           <h1 className="text-xl font-bold tracking-tight text-slate-950">
-            Folio C++17 Source Repository
+            Folio Source Repository
           </h1>
           <p className="mt-1 text-sm text-slate-600">
-            {CPP_SOURCE_FILES.length} files · GPL-3.0-or-later · Copyright (C) 2026 Andrew D. Harris &lt;andrew2325@gmail.com&gt; with the help of Gemini
+            {allFiles.length} files (Linux FLTK C++17 + Win32 C99) · GPL-3.0-or-later · Copyright (C) 2026 Andrew D. Harris &lt;andrew2325@gmail.com&gt; with the help of Gemini
           </p>
         </div>
-        <button
-          type="button"
-          onClick={onDownloadBundle}
-          className="inline-flex items-center gap-2 rounded-md bg-slate-900 px-4 py-2 text-xs font-medium text-white hover:bg-slate-800 transition-colors whitespace-nowrap"
-        >
-          <Download className="h-3.5 w-3.5" />
-          Download Complete ZIP
-        </button>
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="inline-flex items-center gap-1 rounded-md bg-slate-200/70 p-1">
+            {(
+              [
+                ['all', `All (${allFiles.length})`],
+                ['linux', `Linux FLTK (${CPP_SOURCE_FILES.length})`],
+                ['win32', `Win32 95–11 (${WIN32_SOURCE_FILES.length})`],
+              ] as const
+            ).map(([id, label]) => (
+              <button
+                key={id}
+                type="button"
+                onClick={() => {
+                  setPlatformFilter(id);
+                  const nextList =
+                    id === 'all'
+                      ? allFiles
+                      : allFiles.filter((f) => f.platform === id);
+                  if (nextList.length > 0 && !nextList.some((f) => f.path === selectedPath)) {
+                    setSelectedPath(nextList[0].path);
+                  }
+                  setCopied(false);
+                }}
+                className={`rounded px-2.5 py-1 text-xs font-medium transition-colors whitespace-nowrap ${
+                  platformFilter === id
+                    ? 'bg-white text-slate-950 shadow-xs'
+                    : 'text-slate-600 hover:text-slate-950'
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+
+          <button
+            type="button"
+            onClick={onDownloadBundle}
+            className="inline-flex items-center gap-2 rounded-md bg-slate-900 px-4 py-2 text-xs font-medium text-white hover:bg-slate-800 transition-colors whitespace-nowrap"
+          >
+            <Download className="h-3.5 w-3.5" />
+            Download Complete ZIP
+          </button>
+        </div>
       </div>
 
       <div className="mt-5 grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
         {/* File Tree */}
         <aside className="lg:col-span-3 rounded-lg border border-slate-200 bg-white overflow-hidden">
           <div className="px-3.5 py-2.5 border-b border-slate-200 bg-slate-50 text-xs font-semibold text-slate-700">
-            folio/
+            {platformFilter === 'win32' ? 'folio/win32/' : 'folio/'}
           </div>
-          <ul className="divide-y divide-slate-100">
-            {CPP_SOURCE_FILES.map((file) => {
+          <ul className="divide-y divide-slate-100 max-h-[68vh] overflow-y-auto">
+            {visibleFiles.map((file) => {
               const isSelected = file.path === activeFile.path;
               return (
                 <li key={file.path}>

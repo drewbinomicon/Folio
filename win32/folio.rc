@@ -1,0 +1,165 @@
+// Folio (Win32 Edition) — Windows 95 through Windows 11
+// Copyright (C) 2026 Andrew D. Harris <andrew2325@gmail.com> with the help of Gemini
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+#include <windows.h>
+#include "resource.h"
+
+IDR_MAINMENU MENU
+BEGIN
+    POPUP "&File"
+    BEGIN
+        MENUITEM "&New\tCtrl+N",                    IDM_FILE_NEW
+        MENUITEM "&Open / Import...\tCtrl+O",       IDM_FILE_OPEN
+        MENUITEM "&Save\tCtrl+S",                   IDM_FILE_SAVE
+        MENUITEM "Save &As...",                     IDM_FILE_SAVEAS
+        MENUITEM SEPARATOR
+        MENUITEM "Page Set&up (Margins)...",        IDM_FILE_PAGESETUP
+        MENUITEM "&Headers && Footers...",          IDM_FILE_HEADERS
+        MENUITEM "&Print (GDI)...\tCtrl+P",         IDM_FILE_PRINT
+        MENUITEM SEPARATOR
+        POPUP "&Export As"
+        BEGIN
+            MENUITEM "Word Document (.docx)...",    IDM_FILE_EXPORT_DOCX
+            MENUITEM "OpenDocument (.odt)...",      IDM_FILE_EXPORT_ODT
+            MENUITEM "Rich Text Format (.rtf)...",  IDM_FILE_EXPORT_RTF
+            MENUITEM "HTML Document (.html)...",    IDM_FILE_EXPORT_HTML
+            MENUITEM "EPUB E-Book (.epub)...",      IDM_FILE_EXPORT_EPUB
+            MENUITEM "LaTeX Source (.tex)...",      IDM_FILE_EXPORT_TEX
+            MENUITEM "Plain Text (.txt)...",        IDM_FILE_EXPORT_TXT
+            MENUITEM SEPARATOR
+            MENUITEM "PDF Document (.pdf)...",      IDM_FILE_EXPORT_PDF
+        END
+        MENUITEM SEPARATOR
+        MENUITEM "E&xit\tAlt+F4",                   IDM_FILE_EXIT
+    END
+    POPUP "&Edit"
+    BEGIN
+        MENUITEM "&Undo\tCtrl+Z",                   IDM_EDIT_UNDO
+        MENUITEM SEPARATOR
+        MENUITEM "Cu&t\tCtrl+X",                    IDM_EDIT_CUT
+        MENUITEM "&Copy\tCtrl+C",                   IDM_EDIT_COPY
+        MENUITEM "&Paste\tCtrl+V",                  IDM_EDIT_PASTE
+        MENUITEM SEPARATOR
+        MENUITEM "Select &All\tCtrl+A",             IDM_EDIT_SELECTALL
+    END
+    POPUP "&Insert"
+    BEGIN
+        MENUITEM "&Bold\tCtrl+B",                   IDM_INS_BOLD
+        MENUITEM "&Italic\tCtrl+I",                 IDM_INS_ITALIC
+        MENUITEM SEPARATOR
+        MENUITEM "Heading &1\tCtrl+1",              IDM_INS_H1
+        MENUITEM "Heading &2\tCtrl+2",              IDM_INS_H2
+        MENUITEM "Heading &3\tCtrl+3",              IDM_INS_H3
+        MENUITEM SEPARATOR
+        MENUITEM "&Footnote ^[]",                   IDM_INS_FOOTNOTE
+        MENUITEM "&Citation [@key]...",             IDM_INS_CITATION
+        MENUITEM "Markdown &Table",                 IDM_INS_TABLE
+        MENUITEM "&Page Break\tCtrl+Enter",         IDM_INS_PAGEBREAK
+    END
+    POPUP "&Tools"
+    BEGIN
+        MENUITEM "&Compile && Open PDF\tF5",        IDM_TOOLS_PREVIEW_PDF
+    END
+    POPUP "&View"
+    BEGIN
+        MENUITEM "&Outline Sidebar\tF9",            IDM_VIEW_OUTLINE, CHECKED
+    END
+    POPUP "&Help"
+    BEGIN
+        MENUITEM "&About Folio...",                 IDM_HELP_ABOUT
+    END
+END
+
+IDR_ACCEL ACCELERATORS
+BEGIN
+    "N",        IDM_FILE_NEW,          VIRTKEY, CONTROL
+    "O",        IDM_FILE_OPEN,         VIRTKEY, CONTROL
+    "S",        IDM_FILE_SAVE,         VIRTKEY, CONTROL
+    "P",        IDM_FILE_PRINT,        VIRTKEY, CONTROL
+    "B",        IDM_INS_BOLD,          VIRTKEY, CONTROL
+    "I",        IDM_INS_ITALIC,        VIRTKEY, CONTROL
+    "1",        IDM_INS_H1,            VIRTKEY, CONTROL
+    "2",        IDM_INS_H2,            VIRTKEY, CONTROL
+    "3",        IDM_INS_H3,            VIRTKEY, CONTROL
+    VK_RETURN,  IDM_INS_PAGEBREAK,     VIRTKEY, CONTROL
+    VK_F5,      IDM_TOOLS_PREVIEW_PDF, VIRTKEY
+    VK_F9,      IDM_VIEW_OUTLINE,      VIRTKEY
+END
+
+IDD_HEADERS_FOOTERS DIALOG DISCARDABLE 0, 0, 290, 158
+STYLE DS_MODALFRAME | WS_POPUP | WS_CAPTION | WS_SYSMENU
+CAPTION "Headers & Footers"
+FONT 8, "MS Sans Serif"
+BEGIN
+    LTEXT           "Tokens: {title}  {page}  {pages}", -1, 10, 8, 270, 10
+
+    GROUPBOX        "Running Header", -1, 8, 22, 274, 42
+    LTEXT           "Left:", -1, 14, 34, 40, 8
+    EDITTEXT        IDC_HF_HEAD_LEFT, 14, 44, 82, 13, ES_AUTOHSCROLL
+    LTEXT           "Center:", -1, 104, 34, 40, 8
+    EDITTEXT        IDC_HF_HEAD_CENTER, 104, 44, 82, 13, ES_AUTOHSCROLL
+    LTEXT           "Right:", -1, 194, 34, 40, 8
+    EDITTEXT        IDC_HF_HEAD_RIGHT, 194, 44, 82, 13, ES_AUTOHSCROLL
+
+    GROUPBOX        "Running Footer", -1, 8, 70, 274, 42
+    LTEXT           "Left:", -1, 14, 82, 40, 8
+    EDITTEXT        IDC_HF_FOOT_LEFT, 14, 92, 82, 13, ES_AUTOHSCROLL
+    LTEXT           "Center:", -1, 104, 82, 40, 8
+    EDITTEXT        IDC_HF_FOOT_CENTER, 104, 92, 82, 13, ES_AUTOHSCROLL
+    LTEXT           "Right:", -1, 194, 82, 40, 8
+    EDITTEXT        IDC_HF_FOOT_RIGHT, 194, 92, 82, 13, ES_AUTOHSCROLL
+
+    AUTOCHECKBOX    "Suppress running header on first page", IDC_HF_SUPPRESS_FIRST, 10, 118, 175, 12
+    DEFPUSHBUTTON   "OK", IDOK, 174, 136, 50, 14
+    PUSHBUTTON      "Cancel", IDCANCEL, 230, 136, 50, 14
+END
+
+IDD_CITATION DIALOG DISCARDABLE 0, 0, 210, 68
+STYLE DS_MODALFRAME | WS_POPUP | WS_CAPTION | WS_SYSMENU
+CAPTION "Insert Citation"
+FONT 8, "MS Sans Serif"
+BEGIN
+    LTEXT           "Citation key (without @):", -1, 10, 10, 190, 10
+    EDITTEXT        IDC_CITE_KEY, 10, 23, 190, 14, ES_AUTOHSCROLL
+    DEFPUSHBUTTON   "Insert", IDOK, 96, 46, 50, 14
+    PUSHBUTTON      "Cancel", IDCANCEL, 150, 46, 50, 14
+END
+
+IDD_ABOUT DIALOG DISCARDABLE 0, 0, 240, 96
+STYLE DS_MODALFRAME | WS_POPUP | WS_CAPTION | WS_SYSMENU
+CAPTION "About Folio"
+FONT 8, "MS Sans Serif"
+BEGIN
+    LTEXT           "Folio — Barebones Win32 Word Processor", -1, 12, 12, 216, 10
+    LTEXT           "Compatible with Windows 95 through Windows 11", -1, 12, 26, 216, 10
+    LTEXT           "Copyright (C) 2026 Andrew D. Harris <andrew2325@gmail.com>", -1, 12, 42, 216, 10
+    LTEXT           "with the help of Gemini", -1, 12, 53, 216, 10
+    LTEXT           "Licensed under GNU GPL-3.0-or-later", -1, 12, 66, 216, 10
+    DEFPUSHBUTTON   "OK", IDOK, 95, 76, 50, 14
+END
+
+VS_VERSION_INFO VERSIONINFO
+FILEVERSION     1,0,0,0
+PRODUCTVERSION  1,0,0,0
+FILEOS          VOS__WINDOWS32
+FILETYPE        VFT_APP
+BEGIN
+    BLOCK "StringFileInfo"
+    BEGIN
+        BLOCK "040904E4"
+        BEGIN
+            VALUE "FileDescription",  "Folio Barebones Win32 Word Processor"
+            VALUE "FileVersion",      "1.0.0.0"
+            VALUE "InternalName",     "folio"
+            VALUE "LegalCopyright",   "Copyright (C) 2026 Andrew D. Harris <andrew2325@gmail.com> with the help of Gemini (GPL-3.0-or-later)"
+            VALUE "OriginalFilename", "folio.exe"
+            VALUE "ProductName",      "Folio"
+            VALUE "ProductVersion",   "1.0.0.0"
+        END
+    END
+    BLOCK "VarFileInfo"
+    BEGIN
+        VALUE "Translation", 0x0409, 1252
+    END
+END

@@ -1,3 +1,6 @@
+import rootReadme from '../../README.md?raw';
+import rootLicense from '../../LICENSE?raw';
+
 export interface ProjectSourceFile {
   path: string;
   language: 'makefile' | 'cpp' | 'lua' | 'text';
@@ -26,107 +29,14 @@ const LICENSE_FILE: ProjectSourceFile = {
   path: 'LICENSE',
   language: 'text',
   summary: 'GNU General Public License v3.0 or later (GPL-3.0-or-later) notice crediting Andrew D. Harris with the help of Gemini.',
-  content: `Folio — Ultra-Lightweight FLTK C++17 Word Processor
-Copyright (C) 2026 Andrew D. Harris <andrew2325@gmail.com> with the help of Gemini
-
-SPDX-License-Identifier: GPL-3.0-or-later
-
-This project is licensed under the GNU General Public License, Version 3
-or (at your option) any later version (GPL-3.0-or-later).
-
-This program is free software: you may redistribute it and/or modify it
-under the terms of the GNU General Public License as published by the
-Free Software Foundation, either version 3 of the License, or any later
-version. It is distributed without warranty of any kind, including the
-implied warranties of merchantability or fitness for a particular purpose.
-
-Full license text:
-  https://www.gnu.org/licenses/gpl-3.0.txt
-
-To fetch the canonical GNU GPLv3 text into your build tree on Linux:
-  curl -fsSL https://www.gnu.org/licenses/gpl-3.0.txt -o COPYING
-`,
+  content: rootLicense,
 };
 
 const README_FILE: ProjectSourceFile = {
   path: 'README.md',
   language: 'text',
-  summary: 'GitHub README explaining Folio for Raspberry Pi Zero / Zero 2 with prerequisites for Pi OS Trixie, Ubuntu, Fedora, and Arch Linux.',
-  content: `# Folio
-
-**The intention of Folio is to make a word processing application to be used on systems like the Raspberry Pi Zero and Zero 2.**
-
-Folio is an ultra-low-memory (< 20 MB idle RSS) open-source C++17 Markdown word processor built for minimalist X11/Linux environments—including Raspberry Pi OS, Devuan, Armbian, and lightweight window managers such as Fluxbox, Window Maker, Openbox, and XLibre.
-
-It avoids Electron, WebKit, GTK, and Qt completely. Instead, Folio pairs **FLTK** with **Hunspell**, **MuPDF** (capped to a 4 MiB cache store), **libzip**, **Pandoc**, **Typst / LaTeX**, and **Document Liberation Project** CLI filters executed asynchronously over \`posix_spawnp\`, \`pipe\`, and \`poll\` so the UI stays instant even on a 512 MB single-core Raspberry Pi Zero.
-
-## Prerequisites by Distribution
-
-### Raspberry Pi OS Trixie (Debian 13) / Devuan Excalibur / Armbian
-
-\`\`\`bash
-# Compile-time libraries (Required)
-sudo apt update
-sudo apt install -y \\
-  g++ make pkg-config \\
-  libfltk1.3-dev libhunspell-dev libmupdf-dev libzip-dev \\
-  hunspell-en-us
-
-# Runtime converters & optional Document Liberation / OCR filters
-sudo apt install -y \\
-  pandoc poppler-utils wv antiword \\
-  libwpd-tools libetonyek-tools libwps-tools \\
-  tesseract-ocr tesseract-ocr-eng
-\`\`\`
-
-- **PDF Engine:** Install [Typst](https://github.com/typst/typst/releases) into \`/usr/local/bin/\` (fast on Pi Zero 2 / ARM64) or install LaTeX fallback (\`sudo apt install -y texlive-latex-base texlive-xetex\`).
-- **512 MB Boards Tip:** On Raspberry Pi Zero / Zero 2, build with \`make -j1 release\` to avoid out-of-memory errors during C++ compilation.
-
-### Ubuntu (22.04 / 24.04 LTS / 25.04+) & Debian Bookworm
-
-\`\`\`bash
-sudo apt update
-sudo apt install -y \\
-  build-essential pkg-config \\
-  libfltk1.3-dev libhunspell-dev libmupdf-dev libzip-dev \\
-  hunspell-en-us \\
-  pandoc poppler-utils wv antiword \\
-  libwpd-tools libetonyek-tools libwps-tools \\
-  tesseract-ocr
-\`\`\`
-
-### Fedora
-
-\`\`\`bash
-sudo dnf install -y \\
-  gcc-c++ make pkgconf-pkg-config \\
-  fltk-devel hunspell-devel mupdf-devel libzip-devel \\
-  hunspell-en-US pandoc poppler-utils antiword \\
-  libwpd-tools libetonyek-tools libwps-tools tesseract
-\`\`\`
-
-### Arch Linux
-
-\`\`\`bash
-sudo pacman -S --needed \\
-  base-devel pkgconf fltk hunspell libmupdf libzip hunspell-en_us \\
-  pandoc-cli typst poppler antiword libwpd libetonyek libwps tesseract
-\`\`\`
-
-## Build & Install
-
-\`\`\`bash
-make check-deps
-make -j1 release   # safe for 512 MB Raspberry Pi Zero / Zero 2
-./folio
-sudo make install
-\`\`\`
-
-## License & Credits
-
-Copyright (C) 2026 Andrew D. Harris <andrew2325@gmail.com> with the help of Gemini.
-Licensed under GPL-3.0-or-later. See LICENSE for details.
-`,
+  summary: 'GitHub README explaining Folio for Raspberry Pi Zero / Zero 2, Linux prerequisites, and the Win32 (Windows 95–11) edition.',
+  content: rootReadme,
 };
 
 const RAW_SOURCE_FILES: ProjectSourceFile[] = [
@@ -316,7 +226,17 @@ enum class FileRoute {
     Unsupported
 };
 
-enum class ExportFormat { Markdown, Docx, Odt, Pdf };
+enum class ExportFormat {
+    Markdown,
+    Docx,
+    Odt,
+    Rtf,
+    Html,
+    Epub,
+    Latex,
+    PlainText,
+    Pdf
+};
 enum class PdfEngine { Auto, Typst, XeLaTeX, PdfLaTeX };
 
 struct PageLayoutConfig {
@@ -1232,14 +1152,30 @@ ExportResult DocumentPipeline::exportDocument(const std::string& markdownContent
     const PipelineConfig cfg = config();
     std::error_code ec;
 
-    if (format == ExportFormat::Docx || format == ExportFormat::Odt) {
-        const std::string targetFmt = (format == ExportFormat::Docx) ? "docx" : "odt";
-        std::vector<std::string> argv = {"pandoc", "-f", "markdown", "-t", targetFmt, "-o", outputPath.string()};
+    if (format != ExportFormat::Pdf) {
+        std::string targetFmt;
+        bool standalone = false;
+        switch (format) {
+            case ExportFormat::Docx:      targetFmt = "docx";  break;
+            case ExportFormat::Odt:       targetFmt = "odt";   break;
+            case ExportFormat::Rtf:       targetFmt = "rtf";   standalone = true; break;
+            case ExportFormat::Html:      targetFmt = "html5"; standalone = true; break;
+            case ExportFormat::Epub:      targetFmt = "epub";  break;
+            case ExportFormat::Latex:     targetFmt = "latex"; standalone = true; break;
+            case ExportFormat::PlainText: targetFmt = "plain"; break;
+            default:                      targetFmt = "docx";  break;
+        }
+        std::vector<std::string> argv = {"pandoc", "-f", "markdown", "-t", targetFmt};
+        if (standalone) argv.push_back("-s");
+        argv.push_back("-o");
+        argv.push_back(outputPath.string());
         const auto common = buildCommonPandocArgs(cfg, sourceDir);
         argv.insert(argv.end(), common.begin(), common.end());
-        const auto& refDoc = (format == ExportFormat::Docx) ? cfg.referenceDocx : cfg.referenceOdt;
-        if (!refDoc.empty() && std::filesystem::is_regular_file(refDoc, ec))
-            argv.push_back("--reference-doc=" + refDoc.string());
+        if (format == ExportFormat::Docx || format == ExportFormat::Odt) {
+            const auto& refDoc = (format == ExportFormat::Docx) ? cfg.referenceDocx : cfg.referenceOdt;
+            if (!refDoc.empty() && std::filesystem::is_regular_file(refDoc, ec))
+                argv.push_back("--reference-doc=" + refDoc.string());
+        }
 
         ProcessResult pr = runProcess(argv, markdownContent, sourceDir, cfg.processTimeoutMs, cancelFlag);
         if (!pr.ok()) { res.errorDetail = trimStderr(pr.stderrData); return res; }
@@ -2337,6 +2273,7 @@ void OutlineSidebar::onBrowserSelect(Fl_Widget* widget, void* data) {
 #include <FL/Fl_File_Chooser.H>
 #include <FL/Fl_Group.H>
 #include <FL/Fl_Menu_Bar.H>
+#include <FL/Fl_Menu_Button.H>
 #include <FL/Fl_Tile.H>
 #include <FL/fl_ask.H>
 
@@ -2421,13 +2358,52 @@ void FolioApp::buildUi() {
     menuBar_->add("&File/&Open / Import...", FL_CTRL + 'o', [](Fl_Widget*, void* d) { static_cast<FolioApp*>(d)->actionOpen(false); }, this);
     menuBar_->add("&File/OCR Import...", 0, [](Fl_Widget*, void* d) { static_cast<FolioApp*>(d)->actionOpen(true); }, this, FL_MENU_DIVIDER);
     menuBar_->add("&File/&Save", FL_CTRL + 's', [](Fl_Widget*, void* d) { static_cast<FolioApp*>(d)->actionSave(false); }, this);
-    menuBar_->add("&File/Export/DOCX...", 0, [](Fl_Widget*, void* d) { static_cast<FolioApp*>(d)->actionExport(ExportFormat::Docx, "Export DOCX", "*.docx", ".docx"); }, this);
-    menuBar_->add("&File/Export/ODT...", 0, [](Fl_Widget*, void* d) { static_cast<FolioApp*>(d)->actionExport(ExportFormat::Odt, "Export ODT", "*.odt", ".odt"); }, this);
+    menuBar_->add("&File/Export As/Word Document (.docx)...", 0, [](Fl_Widget*, void* d) { static_cast<FolioApp*>(d)->actionExport(ExportFormat::Docx, "Export Word Document", "*.docx", ".docx"); }, this);
+    menuBar_->add("&File/Export As/OpenDocument (.odt)...", 0, [](Fl_Widget*, void* d) { static_cast<FolioApp*>(d)->actionExport(ExportFormat::Odt, "Export OpenDocument", "*.odt", ".odt"); }, this);
+    menuBar_->add("&File/Export As/Rich Text Format (.rtf)...", 0, [](Fl_Widget*, void* d) { static_cast<FolioApp*>(d)->actionExport(ExportFormat::Rtf, "Export Rich Text", "*.rtf", ".rtf"); }, this);
+    menuBar_->add("&File/Export As/HTML Document (.html)...", 0, [](Fl_Widget*, void* d) { static_cast<FolioApp*>(d)->actionExport(ExportFormat::Html, "Export HTML", "*.html", ".html"); }, this);
+    menuBar_->add("&File/Export As/EPUB E-Book (.epub)...", 0, [](Fl_Widget*, void* d) { static_cast<FolioApp*>(d)->actionExport(ExportFormat::Epub, "Export EPUB", "*.epub", ".epub"); }, this);
+    menuBar_->add("&File/Export As/LaTeX Source (.tex)...", 0, [](Fl_Widget*, void* d) { static_cast<FolioApp*>(d)->actionExport(ExportFormat::Latex, "Export LaTeX", "*.tex", ".tex"); }, this);
+    menuBar_->add("&File/Export As/Plain Text (.txt)...", 0, [](Fl_Widget*, void* d) { static_cast<FolioApp*>(d)->actionExport(ExportFormat::PlainText, "Export Plain Text", "*.txt", ".txt"); }, this, FL_MENU_DIVIDER);
+    menuBar_->add("&File/Export As/PDF Document (.pdf)...", 0, [](Fl_Widget*, void* d) { static_cast<FolioApp*>(d)->actionExport(ExportFormat::Pdf, "Export PDF", "*.pdf", ".pdf"); }, this);
     menuBar_->add("&File/&Quit", FL_CTRL + 'q', [](Fl_Widget*, void* d) { static_cast<FolioApp*>(d)->window_->hide(); }, this);
     menuBar_->add("&Tools/&Compile PDF Preview", FL_F + 5, [](Fl_Widget*, void* d) { static_cast<FolioApp*>(d)->actionCompilePreview(); }, this);
 
     toolbar_ = new Fl_Group(0, kMenuBarH, W, kToolbarH);
     toolbar_->box(FL_FLAT_BOX);
+    toolbar_->color(fl_rgb_color(236, 238, 242));
+    {
+        int tx = 6;
+        const int ty = kMenuBarH + 4, bh = kToolbarH - 8;
+        auto* openBtn = new Fl_Button(tx, ty, 52, bh, "Open");
+        openBtn->labelsize(12);
+        openBtn->callback([](Fl_Widget*, void* d) { static_cast<FolioApp*>(d)->actionOpen(false); }, this);
+        tx += 56;
+
+        auto* saveBtn = new Fl_Button(tx, ty, 52, bh, "Save");
+        saveBtn->labelsize(12);
+        saveBtn->callback([](Fl_Widget*, void* d) { static_cast<FolioApp*>(d)->actionSave(false); }, this);
+        tx += 56;
+
+        auto* exportBtn = new Fl_Menu_Button(tx, ty, 92, bh, "Export As");
+        exportBtn->labelsize(12);
+        exportBtn->add("Word Document (.docx)...", 0, [](Fl_Widget*, void* d) { static_cast<FolioApp*>(d)->actionExport(ExportFormat::Docx, "Export Word Document", "*.docx", ".docx"); }, this);
+        exportBtn->add("OpenDocument (.odt)...", 0, [](Fl_Widget*, void* d) { static_cast<FolioApp*>(d)->actionExport(ExportFormat::Odt, "Export OpenDocument", "*.odt", ".odt"); }, this);
+        exportBtn->add("Rich Text Format (.rtf)...", 0, [](Fl_Widget*, void* d) { static_cast<FolioApp*>(d)->actionExport(ExportFormat::Rtf, "Export Rich Text", "*.rtf", ".rtf"); }, this);
+        exportBtn->add("HTML Document (.html)...", 0, [](Fl_Widget*, void* d) { static_cast<FolioApp*>(d)->actionExport(ExportFormat::Html, "Export HTML", "*.html", ".html"); }, this);
+        exportBtn->add("EPUB E-Book (.epub)...", 0, [](Fl_Widget*, void* d) { static_cast<FolioApp*>(d)->actionExport(ExportFormat::Epub, "Export EPUB", "*.epub", ".epub"); }, this);
+        exportBtn->add("LaTeX Source (.tex)...", 0, [](Fl_Widget*, void* d) { static_cast<FolioApp*>(d)->actionExport(ExportFormat::Latex, "Export LaTeX", "*.tex", ".tex"); }, this);
+        exportBtn->add("Plain Text (.txt)...", 0, [](Fl_Widget*, void* d) { static_cast<FolioApp*>(d)->actionExport(ExportFormat::PlainText, "Export Plain Text", "*.txt", ".txt"); }, this, FL_MENU_DIVIDER);
+        exportBtn->add("PDF Document (.pdf)...", 0, [](Fl_Widget*, void* d) { static_cast<FolioApp*>(d)->actionExport(ExportFormat::Pdf, "Export PDF", "*.pdf", ".pdf"); }, this);
+        tx += 102;
+
+        auto* compileBtn = new Fl_Button(W - 108, ty, 100, bh, "Compile PDF");
+        compileBtn->labelsize(12);
+        compileBtn->color(fl_rgb_color(44, 102, 168));
+        compileBtn->labelcolor(FL_WHITE);
+        compileBtn->callback([](Fl_Widget*, void* d) { static_cast<FolioApp*>(d)->actionCompilePreview(); }, this);
+    }
+    toolbar_->resizable(nullptr);
     toolbar_->end();
 
     const int workY = kMenuBarH + kToolbarH;

@@ -1,10 +1,14 @@
 import React, { useRef, useState } from 'react';
-import { Upload, ArrowRight, FileArchive, Check } from 'lucide-react';
+import { Upload, ArrowRight, FileArchive, Check, FileDown } from 'lucide-react';
 import {
   formatByteSize,
   inspectZipBuffer,
   type ArchiveInspection,
 } from '../utils/zipBuilder';
+import {
+  EXPORT_FORMATS,
+  type ClientExportFormat,
+} from '../utils/documentExporters';
 
 export interface PipelineSettings {
   referenceDocx: string;
@@ -18,6 +22,7 @@ interface PipelineViewProps {
   settings: PipelineSettings;
   onChangeSettings: (next: PipelineSettings) => void;
   onLoadFileIntoEditor: (fileName: string, content: string, status: string) => void;
+  onExportFormat: (format: ClientExportFormat) => void;
 }
 
 interface RouteSpec {
@@ -107,6 +112,7 @@ export const PipelineView: React.FC<PipelineViewProps> = ({
   settings,
   onChangeSettings,
   onLoadFileIntoEditor,
+  onExportFormat,
 }) => {
   const [selectedRouteId, setSelectedRouteId] = useState<string>('docx');
   const [inspectedFileName, setInspectedFileName] = useState<string | null>(null);
@@ -445,6 +451,26 @@ export const PipelineView: React.FC<PipelineViewProps> = ({
                   >
                     {settings.pdfEngine === val && <Check className="h-3.5 w-3.5 text-sky-700" />}
                     {label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="mt-5 border-t border-slate-200 pt-4">
+              <div className="text-xs font-medium text-slate-700 mb-2">
+                Export Active Document As
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {EXPORT_FORMATS.map((fmt) => (
+                  <button
+                    key={fmt.id}
+                    type="button"
+                    onClick={() => onExportFormat(fmt.id)}
+                    title={fmt.description}
+                    className="inline-flex items-center gap-1.5 rounded border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-800 hover:border-sky-600 hover:bg-sky-50/70 transition-colors whitespace-nowrap"
+                  >
+                    <FileDown className="h-3.5 w-3.5 text-slate-600" />
+                    {fmt.extension}
                   </button>
                 ))}
               </div>
