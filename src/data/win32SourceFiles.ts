@@ -1,5 +1,8 @@
 import win32Readme from '../../win32/README.md?raw';
 import win32Makefile from '../../win32/Makefile?raw';
+import win32BuildPs1 from '../../win32/build-installer.ps1?raw';
+import win32InstallerNsi from '../../win32/installer.nsi?raw';
+import win32LicenseAgreement from '../../win32/LICENSE_AGREEMENT.txt?raw';
 import win32ResourceH from '../../win32/resource.h?raw';
 import win32FolioRc from '../../win32/folio.rc?raw';
 import win32PipelineH from '../../win32/pipeline_win32.h?raw';
@@ -19,8 +22,29 @@ export const WIN32_SOURCE_FILES: Win32SourceFile[] = [
     path: 'win32/README.md',
     language: 'text',
     platform: 'win32',
-    summary: 'Windows 95 through Windows 11 compatibility notes and cross-compile / MSVC build instructions.',
+    summary: 'Windows 95 through Windows 11 compatibility notes, installer packaging, and build instructions.',
     content: win32Readme,
+  },
+  {
+    path: 'win32/build-installer.ps1',
+    language: 'text',
+    platform: 'win32',
+    summary: 'Automated PowerShell script that pulls MinGW i686, NSIS 3.x, Pandoc, Typst, and canonical GPLv3 text, compiles folio.exe, and bakes the installer.',
+    content: win32BuildPs1,
+  },
+  {
+    path: 'win32/installer.nsi',
+    language: 'text',
+    platform: 'win32',
+    summary: 'ANSI NSIS installer (Windows 95–11) with GPL-3.0-or-later attribution, license agreement page, bundled tools, shortcuts, and uninstaller.',
+    content: win32InstallerNsi,
+  },
+  {
+    path: 'win32/LICENSE_AGREEMENT.txt',
+    language: 'text',
+    platform: 'win32',
+    summary: 'GPL-3.0-or-later software license agreement header & offline fallback crediting Andrew D. Harris with the help of Gemini.',
+    content: win32LicenseAgreement,
   },
   {
     path: 'win32/Makefile',
@@ -33,14 +57,14 @@ export const WIN32_SOURCE_FILES: Win32SourceFile[] = [
     path: 'win32/resource.h',
     language: 'cpp',
     platform: 'win32',
-    summary: 'Win32 menu, accelerator, dialog, control, and WM_FOLIO_PIPE_DONE identifiers.',
+    summary: 'Win32 menu, toolbar button, accelerator, dialog, and WM_FOLIO_PIPE_DONE identifiers.',
     content: win32ResourceH,
   },
   {
     path: 'win32/folio.rc',
     language: 'cpp',
     platform: 'win32',
-    summary: 'Win95-compatible MS Sans Serif menus, accelerators, Headers/Footers & Citation dialogs, and VERSIONINFO.',
+    summary: 'Win95-compatible MS Sans Serif menus (with Export As submenu), accelerators, dialogs, and VERSIONINFO.',
     content: win32FolioRc,
   },
   {
@@ -54,14 +78,14 @@ export const WIN32_SOURCE_FILES: Win32SourceFile[] = [
     path: 'win32/pipeline_win32.c',
     language: 'cpp',
     platform: 'win32',
-    summary: 'Win95-safe file saves, CreatePipe/CreateProcessA worker thread, and native GDI printing with running headers/footers.',
+    summary: 'Win95-safe file saves, bundled tools\\pandoc/typst discovery, native Win95 RTF/HTML/TXT writers, and GDI printing.',
     content: win32PipelineC,
   },
   {
     path: 'win32/main.c',
     language: 'cpp',
     platform: 'win32',
-    summary: 'Pure ANSI Win32 application using RICHED32.DLL, live LISTBOX outline, PageSetupDlgA, and STATUSCLASSNAMEA.',
+    summary: 'Pure ANSI Win32 application with compact Open/Save/Export As/Print strip, RICHED32.DLL, live outline, and PageSetupDlgA.',
     content: win32MainC,
   },
 ];

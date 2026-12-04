@@ -68,15 +68,18 @@ make release
   },
   win32: {
     label: 'Windows 95–11 (win32/)',
-    note: 'Standalone ~45 KB Win32 C99 binary targeting PE Subsystem 4.0 and i486 using ANSI Win32 APIs and RICHED32.DLL. Zero external DLLs; includes native GDI printing with margins, headers, and footers.',
-    commands: `# Option 1: Cross-compile win32/folio.exe from Linux / Raspberry Pi OS / Ubuntu
+    note: 'Standalone ~45 KB Win32 C99 binary targeting PE Subsystem 4.0 and i486, plus an ANSI NSIS installer with GPL-3.0 license agreement. The PowerShell build script automatically pulls MinGW i686, NSIS, Pandoc, Typst, and canonical GPLv3 text and bakes them into Folio-Setup-Win32.exe.',
+    commands: `# Option 1 (Windows): Automated PowerShell build + installer with baked prerequisites
+# Pulls MinGW i686 MSVCRT, NSIS 3.x, Pandoc, Typst & GPL-3.0 text automatically:
+powershell -ExecutionPolicy Bypass -File win32\\build-installer.ps1
+
+# Optional Win95-sized barebones installer (skips Pandoc/Typst; native RTF/HTML/TXT/GDI Print):
+powershell -ExecutionPolicy Bypass -File win32\\build-installer.ps1 -LiteOnly
+
+# Option 2: Cross-compile standalone win32/folio.exe from Linux / Raspberry Pi OS / Ubuntu
 sudo apt install -y gcc-mingw-w64-i686
 cd win32
 make
-
-# Option 2: Native MinGW32 on Windows
-cd win32
-mingw32-make CC=gcc WINDRES=windres
 
 # Option 3: Visual C++ 6.0 / Legacy Windows SDK (cl.exe)
 rc folio.rc

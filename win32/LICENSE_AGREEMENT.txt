@@ -1,0 +1,47 @@
+===============================================================================
+FOLIO (WIN32 EDITION) — SOFTWARE LICENSE AGREEMENT
+===============================================================================
+
+Folio — Ultra-Lightweight Barebones Word Processor (Windows 95–11 Edition)
+Copyright (C) 2026 Andrew D. Harris <andrew2325@gmail.com> with the help of Gemini
+SPDX-License-Identifier: GPL-3.0-or-later
+
+LICENSE GRANT & USER FREEDOMS
+-------------------------------------------------------------------------------
+This program is free software: you can redistribute it and/or modify it under
+the terms of the GNU General Public License as published by the Free Software
+Foundation, either version 3 of the License, or (at your option) any later
+version.
+
+Under GNU GPL-3.0-or-later, you are guaranteed the freedom to:
+  1. Run Folio for any purpose on as many machines as you wish.
+  2. Study how the program works and inspect or modify its C99 source code.
+  3. Redistribute copies of Folio to help others.
+  4. Distribute modified versions under the same GNU GPL-3.0-or-later license
+     preserving original copyright and attribution notices.
+
+NO WARRANTY DISCLAIMER
+-------------------------------------------------------------------------------
+This program is distributed in the hope that it will be useful, but WITHOUT
+ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS
+FOR A PARTICULAR PURPOSE. See the GNU General Public License for more details.
+
+BUNDLED OPTIONAL THIRD-PARTY CONVERSION TOOLS
+-------------------------------------------------------------------------------
+When built with bundled conversion tools enabled, this installer also packages
+standalone open-source command-line utilities in the "tools\" subfolder:
+  - Pandoc (https://pandoc.org) — Licensed under GNU GPL-2.0-or-later
+  - Typst  (https://typst.app)  — Licensed under Apache License 2.0
+
+Each bundled utility remains subject to its respective open-source license.
+
+CANONICAL LICENSE TEXT
+-------------------------------------------------------------------------------
+The full canonical text of the GNU General Public License Version 3 is
+available at:
+  https://www.gnu.org/licenses/gpl-3.0.txt
+
+When built via win32\build-installer.ps1 with internet access, the complete
+canonical GNU GPLv3 license text is automatically appended below and baked
+into this installer.
+===============================================================================

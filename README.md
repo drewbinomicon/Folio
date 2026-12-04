@@ -154,10 +154,15 @@ make release MUPDF_LIBS="-lmupdf -lmupdf-third -lfreetype -lharfbuzz -ljbig2dec 
 
 ## Win32 Edition (`win32/`) — Windows 95 through Windows 11
 
-A separate, barebones pure-Win32 C99 edition lives in [`win32/`](win32/README.md). It targets **PE Subsystem 4.0 (`WINVER=0x0400`)** and `i486` using ANSI Win32 APIs and `RICHED32.DLL` so a single ~45 KB `folio.exe` runs natively on **Windows 95, 98, ME, NT 4.0, 2000, XP, Vista, 7, 8, 10, and 11** with zero external DLLs—complete with live outline navigation, native `PageSetupDlgA` margins, running headers/footers, native GDI printing (`Ctrl+P`), and optional async `pandoc.exe` / `typst.exe` export.
+A separate, barebones pure-Win32 C99 edition lives in [`win32/`](win32/README.md). It targets **PE Subsystem 4.0 (`WINVER=0x0400`)** and `i486` using ANSI Win32 APIs and `RICHED32.DLL` so a single ~45 KB `folio.exe` runs natively on **Windows 95, 98, ME, NT 4.0, 2000, XP, Vista, 7, 8, 10, and 11** with zero external DLLs—complete with live outline navigation, an **Export As** menu (`.docx`, `.odt`, `.rtf`, `.html`, `.epub`, `.tex`, `.txt`, `.pdf`), native `PageSetupDlgA` margins, running headers/footers, and native GDI printing (`Ctrl+P`).
+
+```powershell
+# On Windows: pull MinGW i686, NSIS, Pandoc, Typst & GPL-3.0 text, compile, and bake installer
+powershell -ExecutionPolicy Bypass -File win32\build-installer.ps1
+```
 
 ```bash
-# Cross-compile win32/folio.exe from Linux / Raspberry Pi OS / Ubuntu
+# Or cross-compile standalone win32/folio.exe from Linux / Raspberry Pi OS / Ubuntu
 sudo apt install -y gcc-mingw-w64-i686
 cd win32 && make
 ```

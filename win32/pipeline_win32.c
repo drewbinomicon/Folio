@@ -424,14 +424,71 @@ static BOOL export_native_html(const char* md, const char* outPath,
     return ok;
 }
 
+static void resolve_bundled_tool(const char* exeName, char* outBuf, size_t cap) {
+    char exeDir[MAX_PATH];
+    char candidate[MAX_PATH];
+    char* slash;
+    DWORD attrs;
+
+    if (GetModuleFileNameA(NULL, exeDir, sizeof(exeDir)) > 0) {
+        slash = strrchr(exeDir, '\\');
+        if (slash) {
+            *(slash + 1) = '\0';
+            safe_copy(candidate, sizeof(candidate), exeDir);
+            safe_append(candidate, sizeof(candidate), "tools\\");
+            safe_append(candidate, sizeof(candidate), exeName);
+            attrs = GetFileAttributesA(candidate);
+            if (attrs != 0xFFFFFFFF && !(attrs & FILE_ATTRIBUTE_DIRECTORY)) {
+                safe_copy(outBuf, cap, candidate);
+                return;
+            }
+        }
+    }
+    safe_copy(outBuf, cap, exeName);
+}
+
+static BOOL resolve_bundled_lua_filter(char* outBuf, size_t cap) {
+    char exeDir[MAX_PATH];
+    char candidate[MAX_PATH];
+    char* slash;
+    DWORD attrs;
+
+    if (GetModuleFileNameA(NULL, exeDir, sizeof(exeDir)) > 0) {
+        slash = strrchr(exeDir, '\\');
+        if (slash) {
+            *(slash + 1) = '\0';
+            safe_copy(candidate, sizeof(candidate), exeDir);
+            safe_append(candidate, sizeof(candidate), "filters\\pagebreak.lua");
+            attrs = GetFileAttributesA(candidate);
+            if (attrs != 0xFFFFFFFF && !(attrs & FILE_ATTRIBUTE_DIRECTORY)) {
+                safe_copy(outBuf, cap, candidate);
+                return TRUE;
+            }
+        }
+    }
+    if (cap > 0) outBuf[0] = '\0';
+    return FALSE;
+}
+
 static DWORD WINAPI async_worker_thread(LPVOID lpParam) {
     AsyncJobParams* job = (AsyncJobParams*)lpParam;
     FolioPipeResult* res = (FolioPipeResult*)HeapAlloc(GetProcessHeap(), HEAP_ZERO_MEMORY, sizeof(FolioPipeResult));
+    char pandocBin[MAX_PATH];
+    char typstBin[MAX_PATH];
+    char antiwordBin[MAX_PATH];
+    char luaFilter[MAX_PATH];
+    BOOL hasLuaFilter;
+
     if (!res) {
         if (job->markdownCopy) HeapFree(GetProcessHeap(), 0, job->markdownCopy);
         HeapFree(GetProcessHeap(), 0, job);
         return 1;
     }
+
+    resolve_bundled_tool("pandoc.exe", pandocBin, sizeof(pandocBin));
+    resolve_bundled_tool("typst.exe", typstBin, sizeof(typstBin));
+    resolve_bundled_tool("antiword.exe", antiwordBin, sizeof(antiwordBin));
+    hasLuaFilter = resolve_bundled_lua_filter(luaFilter, sizeof(luaFilter));
 
     res->kind = job->kind;
     safe_copy(res->sourcePath, sizeof(res->sourcePath), job->sourcePath);
@@ -439,15 +496,24 @@ static DWORD WINAPI async_worker_thread(LPVOID lpParam) {
 
     if (job->kind == FOLIO_JOB_IMPORT) {
         char ext[16];
-        char cmd[1024];
+        char cmd[2048];
         char* captured = NULL;
         DWORD exitCode = 1;
         get_lower_ext(job->sourcePath, ext, sizeof(ext));
 
+        cmd[0] = '\0';
         if (strcmp(ext, ".doc") == 0) {
-            wsprintfA(cmd, "antiword.exe \"%s\"", job->sourcePath);
+            safe_append(cmd, sizeof(cmd), "\"");
+            safe_append(cmd, sizeof(cmd), antiwordBin);
+            safe_append(cmd, sizeof(cmd), "\" \"");
+            safe_append(cmd, sizeof(cmd), job->sourcePath);
+            safe_append(cmd, sizeof(cmd), "\"");
         } else {
-            wsprintfA(cmd, "pandoc.exe -t markdown --wrap=none \"%s\"", job->sourcePath);
+            safe_append(cmd, sizeof(cmd), "\"");
+            safe_append(cmd, sizeof(cmd), pandocBin);
+            safe_append(cmd, sizeof(cmd), "\" -t markdown --wrap=none \"");
+            safe_append(cmd, sizeof(cmd), job->sourcePath);
+            safe_append(cmd, sizeof(cmd), "\"");
         }
 
         if (run_cli_capture(cmd, &captured, &exitCode) && exitCode == 0 && captured) {
@@ -461,10 +527,10 @@ static DWORD WINAPI async_worker_thread(LPVOID lpParam) {
             if (captured) HeapFree(GetProcessHeap(), 0, captured);
             res->success = FALSE;
             safe_copy(res->statusMsg, sizeof(res->statusMsg),
-                      "Import requires pandoc.exe (or antiword.exe for .doc) in PATH.");
+                      "Import requires bundled tools\\pandoc.exe (or antiword.exe for .doc).");
         }
     } else {
-        /* Export or PDF Preview via pandoc.exe (with native Win95 fallbacks for .rtf/.html/.txt) */
+        /* Export or PDF Preview via bundled or PATH pandoc.exe (with native Win95 fallbacks) */
         char tempDir[MAX_PATH];
         char tempMd[MAX_PATH];
         char err[128];
@@ -478,7 +544,8 @@ static DWORD WINAPI async_worker_thread(LPVOID lpParam) {
             res->success = FALSE;
             safe_copy(res->statusMsg, sizeof(res->statusMsg), err);
         } else {
-            char cmd[1024];
+            char cmd[2048];
+            char marginArgs[256];
             DWORD exitCode = 1;
             int mt = (int)(job->pageSetup.marginTop / 10);
             int mb = (int)(job->pageSetup.marginBottom / 10);
@@ -486,23 +553,50 @@ static DWORD WINAPI async_worker_thread(LPVOID lpParam) {
             int mr = (int)(job->pageSetup.marginRight / 10);
 
             if (strcmp(job->formatExt, "pdf") == 0) {
-                /* Try typst first, then pdflatex */
-                wsprintfA(cmd,
-                          "pandoc.exe -f markdown --pdf-engine=typst "
+                /* Try bundled or PATH typst first, then pdflatex */
+                wsprintfA(marginArgs,
                           "-V margin-top=%d.%02din -V margin-bottom=%d.%02din "
-                          "-V margin-left=%d.%02din -V margin-right=%d.%02din "
-                          "-o \"%s\" \"%s\"",
+                          "-V margin-left=%d.%02din -V margin-right=%d.%02din ",
                           mt / 100, mt % 100, mb / 100, mb % 100,
-                          ml / 100, ml % 100, mr / 100, mr % 100,
-                          job->outputPath, tempMd);
+                          ml / 100, ml % 100, mr / 100, mr % 100);
+                cmd[0] = '\0';
+                safe_append(cmd, sizeof(cmd), "\"");
+                safe_append(cmd, sizeof(cmd), pandocBin);
+                safe_append(cmd, sizeof(cmd), "\" -f markdown \"--pdf-engine=");
+                safe_append(cmd, sizeof(cmd), typstBin);
+                safe_append(cmd, sizeof(cmd), "\" ");
+                if (hasLuaFilter) {
+                    safe_append(cmd, sizeof(cmd), "\"--lua-filter=");
+                    safe_append(cmd, sizeof(cmd), luaFilter);
+                    safe_append(cmd, sizeof(cmd), "\" ");
+                }
+                safe_append(cmd, sizeof(cmd), marginArgs);
+                safe_append(cmd, sizeof(cmd), "-o \"");
+                safe_append(cmd, sizeof(cmd), job->outputPath);
+                safe_append(cmd, sizeof(cmd), "\" \"");
+                safe_append(cmd, sizeof(cmd), tempMd);
+                safe_append(cmd, sizeof(cmd), "\"");
+
                 if (!run_cli_capture(cmd, NULL, &exitCode) || exitCode != 0) {
-                    wsprintfA(cmd,
-                              "pandoc.exe -f markdown --pdf-engine=pdflatex "
-                              "-V geometry:top=%d.%02din,bottom=%d.%02din,left=%d.%02din,right=%d.%02din "
-                              "-o \"%s\" \"%s\"",
+                    wsprintfA(marginArgs,
+                              "-V geometry:top=%d.%02din,bottom=%d.%02din,left=%d.%02din,right=%d.%02din ",
                               mt / 100, mt % 100, mb / 100, mb % 100,
-                              ml / 100, ml % 100, mr / 100, mr % 100,
-                              job->outputPath, tempMd);
+                              ml / 100, ml % 100, mr / 100, mr % 100);
+                    cmd[0] = '\0';
+                    safe_append(cmd, sizeof(cmd), "\"");
+                    safe_append(cmd, sizeof(cmd), pandocBin);
+                    safe_append(cmd, sizeof(cmd), "\" -f markdown --pdf-engine=pdflatex ");
+                    if (hasLuaFilter) {
+                        safe_append(cmd, sizeof(cmd), "\"--lua-filter=");
+                        safe_append(cmd, sizeof(cmd), luaFilter);
+                        safe_append(cmd, sizeof(cmd), "\" ");
+                    }
+                    safe_append(cmd, sizeof(cmd), marginArgs);
+                    safe_append(cmd, sizeof(cmd), "-o \"");
+                    safe_append(cmd, sizeof(cmd), job->outputPath);
+                    safe_append(cmd, sizeof(cmd), "\" \"");
+                    safe_append(cmd, sizeof(cmd), tempMd);
+                    safe_append(cmd, sizeof(cmd), "\"");
                     run_cli_capture(cmd, NULL, &exitCode);
                 }
             } else {
@@ -513,8 +607,23 @@ static DWORD WINAPI async_worker_thread(LPVOID lpParam) {
                 else if (strcmp(job->formatExt, "tex") == 0) { writer = "latex"; standaloneFlag = "-s "; }
                 else if (strcmp(job->formatExt, "txt") == 0) { writer = "plain"; }
 
-                wsprintfA(cmd, "pandoc.exe -f markdown -t %s %s-o \"%s\" \"%s\"",
-                          writer, standaloneFlag, job->outputPath, tempMd);
+                cmd[0] = '\0';
+                safe_append(cmd, sizeof(cmd), "\"");
+                safe_append(cmd, sizeof(cmd), pandocBin);
+                safe_append(cmd, sizeof(cmd), "\" -f markdown -t ");
+                safe_append(cmd, sizeof(cmd), writer);
+                safe_append(cmd, sizeof(cmd), " ");
+                safe_append(cmd, sizeof(cmd), standaloneFlag);
+                if (hasLuaFilter) {
+                    safe_append(cmd, sizeof(cmd), "\"--lua-filter=");
+                    safe_append(cmd, sizeof(cmd), luaFilter);
+                    safe_append(cmd, sizeof(cmd), "\" ");
+                }
+                safe_append(cmd, sizeof(cmd), "-o \"");
+                safe_append(cmd, sizeof(cmd), job->outputPath);
+                safe_append(cmd, sizeof(cmd), "\" \"");
+                safe_append(cmd, sizeof(cmd), tempMd);
+                safe_append(cmd, sizeof(cmd), "\"");
                 run_cli_capture(cmd, NULL, &exitCode);
             }
 
