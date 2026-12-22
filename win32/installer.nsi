@@ -23,10 +23,16 @@ Unicode false
   !define LICENSE_FILE "${DIST_DIR}\LICENSE_AGREEMENT.txt"
 !endif
 
-!ifdef INCLUDE_TOOLS
-  !define OUT_FILE "${DIST_DIR}\Folio-Setup-Win32-${APP_VERSION}.exe"
-!else
-  !define OUT_FILE "${DIST_DIR}\Folio-Setup-Win32-${APP_VERSION}-Lite.exe"
+!ifndef DEPS_LICENSE_FILE
+  !define DEPS_LICENSE_FILE "${DIST_DIR}\DEPENDENCIES_LICENSE.txt"
+!endif
+
+!ifndef OUT_FILE
+  !ifdef INCLUDE_TOOLS
+    !define OUT_FILE "${DIST_DIR}\Folio-Setup-Win32-${APP_VERSION}.exe"
+  !else
+    !define OUT_FILE "${DIST_DIR}\Folio-Setup-Win32-${APP_VERSION}-Lite.exe"
+  !endif
 !endif
 
 !define APP_NAME       "Folio"
@@ -37,11 +43,13 @@ Unicode false
 
 Name "${APP_FULL_NAME} ${APP_VERSION}"
 OutFile "${OUT_FILE}"
+Icon "folio.ico"
+UninstallIcon "folio.ico"
 InstallDir "$PROGRAMFILES\Folio"
 InstallDirRegKey HKLM "Software\Folio" "InstallDir"
 
-; High compression while staying fast and Win95-compatible
-SetCompressor /SOLID lzma
+; Fast, low-RAM compression (works cleanly on 16-32 MB Windows 95 and builds in seconds)
+SetCompressor zlib
 XPStyle on
 ShowInstDetails show
 ShowUninstDetails show
@@ -62,16 +70,27 @@ VIAddVersionKey "ProductVersion"  "${APP_VERSION}"
 ; Installer & Uninstaller Pages (Win95 RTM compatible classic NSIS wizard)
 ; ============================================================================
 
-LicenseText "Folio is free software licensed under GNU GPL-3.0-or-later. Please review the license agreement before installing." "I Agree"
-LicenseData "${LICENSE_FILE}"
-LicenseForceSelection checkbox "I accept the terms of the GNU General Public License v3.0 (GPL-3.0-or-later)"
+PageEx license
+  Caption ": Folio License Agreement (GPL-3.0)"
+  LicenseText "Folio is free software licensed under GNU GPL-3.0-or-later. Please review the license agreement before installing." "Next >"
+  LicenseData "${LICENSE_FILE}"
+  LicenseForceSelection checkbox "I accept the terms of the GNU General Public License v3.0 (GPL-3.0-or-later)"
+PageExEnd
 
-Page license
+!ifdef INCLUDE_TOOLS
+PageEx license
+  Caption ": Bundled Dependencies Licenses"
+  LicenseText "Do you accept the open-source licenses for the bundled dependencies (Pandoc: GPL-2.0, Typst: Apache-2.0)?" "Next >"
+  LicenseData "${DEPS_LICENSE_FILE}"
+  LicenseForceSelection radiobuttons "Yes, I accept the licenses for the bundled dependencies" "No, I do not accept the dependency licenses"
+PageExEnd
+!endif
+
 Page components
 Page directory
 Page instfiles
 
-UninstPage confirm
+UninstPage uninstConfirm
 UninstPage instfiles
 
 ; ============================================================================
@@ -83,6 +102,7 @@ Section "Folio Word Processor (Required)" SecCore
 
   SetOutPath "$INSTDIR"
   File "${DIST_DIR}\folio.exe"
+  File "folio.ico"
   File "${DIST_DIR}\LICENSE_AGREEMENT.txt"
   File "${DIST_DIR}\README.md"
 
@@ -115,12 +135,25 @@ Section "Folio Word Processor (Required)" SecCore
 SectionEnd
 
 !ifdef INCLUDE_TOOLS
-Section "Bundled Conversion Suite (Pandoc + Typst)" SecTools
+Section "Bundled Conversion Suite (Pandoc + Typst - Required)" SecTools
+  SectionIn RO
   DetailPrint "Installing bundled Pandoc and Typst converters..."
+  SetOutPath "$INSTDIR"
+  File "${DEPS_LICENSE_FILE}"
   SetOutPath "$INSTDIR\tools"
-  File /nonfatal "${DIST_DIR}\tools\pandoc.exe"
-  File /nonfatal "${DIST_DIR}\tools\typst.exe"
-  File /nonfatal "${DIST_DIR}\tools\antiword.exe"
+  !if /FileExists "${DIST_DIR}\tools\pandoc.exe"
+    File "${DIST_DIR}\tools\pandoc.exe"
+  !else
+    !error "Missing required bundled binary: ${DIST_DIR}\tools\pandoc.exe"
+  !endif
+  !if /FileExists "${DIST_DIR}\tools\typst.exe"
+    File "${DIST_DIR}\tools\typst.exe"
+  !else
+    !error "Missing required bundled binary: ${DIST_DIR}\tools\typst.exe"
+  !endif
+  !if /FileExists "${DIST_DIR}\tools\antiword.exe"
+    File "${DIST_DIR}\tools\antiword.exe"
+  !endif
   SetOutPath "$INSTDIR"
 SectionEnd
 !endif
@@ -143,7 +176,9 @@ SectionEnd
 Section "Uninstall"
   ; Remove core application files
   Delete "$INSTDIR\folio.exe"
+  Delete "$INSTDIR\folio.ico"
   Delete "$INSTDIR\LICENSE_AGREEMENT.txt"
+  Delete "$INSTDIR\DEPENDENCIES_LICENSE.txt"
   Delete "$INSTDIR\README.md"
   Delete "$INSTDIR\Uninstall.exe"
 

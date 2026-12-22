@@ -20,7 +20,10 @@ export interface MarkdownEditorHandle {
   insertFootnote: () => void;
   insertCitation: (key: string) => void;
   insertTable: () => void;
+  insertImage: (alt: string, src: string, width?: string) => string;
   insertPageBreak: () => void;
+  getCursorOffset: () => number;
+  setCaretOffset: (offset: number) => void;
   jumpToOffset: (byteOffset: number) => void;
   focus: () => void;
 }
@@ -157,13 +160,14 @@ export const MarkdownEditor = forwardRef<MarkdownEditorHandle, MarkdownEditorPro
     );
 
     const insertAtCursor = useCallback(
-      (snippet: string) => {
+      (snippet: string): string => {
         const ta = textareaRef.current;
         const start = ta ? ta.selectionStart : value.length;
         const end = ta ? ta.selectionEnd : value.length;
         const next = value.slice(0, start) + snippet + value.slice(end);
         const caret = start + snippet.length;
         updateSelection(next, caret, caret);
+        return next;
       },
       [value, updateSelection]
     );
@@ -195,15 +199,34 @@ export const MarkdownEditor = forwardRef<MarkdownEditorHandle, MarkdownEditorPro
           const clean = key.trim().replace(/^@/, '') || 'macfarlane2024';
           insertAtCursor(`[@${clean}]`);
         },
-        insertTable: () =>
+        insertTable: () => {
           insertAtCursor(
             '\n| Column 1 | Column 2 | Column 3 |\n| -------- | -------- | -------- |\n| Cell 1   | Cell 2   | Cell 3   |\n| Cell 4   | Cell 5   | Cell 6   |\n'
-          ),
-        insertPageBreak: () => insertAtCursor('\n\\newpage\n\n'),
+          );
+        },
+        insertImage: (alt: string, src: string, width?: string) => {
+          const cleanAlt = alt.replace(/[\[\]]/g, '').trim() || 'Figure';
+          const attr = width ? `{width=${width}}` : '';
+          return insertAtCursor(`\n![${cleanAlt}](${src})${attr}\n`);
+        },
+        insertPageBreak: () => {
+          insertAtCursor('\n\\newpage\n\n');
+        },
+        getCursorOffset: () => textareaRef.current?.selectionStart ?? value.length,
+        setCaretOffset: (offset: number) => {
+          requestAnimationFrame(() => {
+            const ta = textareaRef.current;
+            if (!ta) return;
+            const clamped = Math.max(0, Math.min(offset, ta.value.length));
+            ta.focus();
+            ta.setSelectionRange(clamped, clamped);
+            onCursorOffsetChange(clamped);
+          });
+        },
         jumpToOffset,
         focus: () => textareaRef.current?.focus(),
       }),
-      [wrapSelection, applyHeading, insertAtCursor, jumpToOffset]
+      [wrapSelection, applyHeading, insertAtCursor, jumpToOffset, value.length, onCursorOffsetChange]
     );
 
     useEffect(() => {

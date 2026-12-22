@@ -314,6 +314,12 @@ function renderDocxBlock(block: RenderedBlock): string {
         .join('');
       return `<w:tbl><w:tblPr><w:tblBorders><w:top w:val="single" w:sz="4"/><w:bottom w:val="single" w:sz="4"/><w:insideH w:val="single" w:sz="4"/></w:tblBorders></w:tblPr>${headerRow}${bodyRows}</w:tbl>`;
     }
+    case 'image': {
+      const label = block.alt
+        ? `[Image: ${block.alt} (${block.src})]`
+        : `[Image: ${block.src}]`;
+      return `<w:p><w:pPr><w:jc w:val="center"/><w:spacing w:before="120" w:after="140"/></w:pPr>${docxRunsXml(`*${label}*`, false, 20)}</w:p>`;
+    }
     case 'hr':
       return '<w:p><w:pPr><w:pBdr><w:bottom w:val="single" w:sz="6"/></w:pBdr></w:pPr></w:p>';
   }
@@ -404,6 +410,13 @@ function buildOdtBlob(
             )
             .join('');
           bodyParts.push(`<table:table>${cols}${hRow}${bRows}</table:table>`);
+          break;
+        }
+        case 'image': {
+          const label = block.alt
+            ? `[Image: ${stripInlineSyntax(block.alt)} (${block.src})]`
+            : `[Image: ${block.src}]`;
+          bodyParts.push(`<text:p text:style-name="QuoteText">${escapeXml(label)}</text:p>`);
           break;
         }
         case 'hr':
@@ -604,6 +617,13 @@ function buildRtfBlob(
             lines.push(`\\pard\\sa40 ${escapeRtf(row.map(stripInlineSyntax).join(' | '))}\\par`);
           }
           break;
+        case 'image': {
+          const label = block.alt
+            ? `[Image: ${stripInlineSyntax(block.alt)} (${block.src})]`
+            : `[Image: ${block.src}]`;
+          lines.push(`\\pard\\qc\\sa140\\i ${escapeRtf(label)}\\i0\\par`);
+          break;
+        }
         case 'hr':
           lines.push('\\pard\\sa140 ---\\par');
           break;
@@ -709,6 +729,19 @@ function buildHtmlBlob(
               .join('')}</tbody></table>`
           );
           break;
+        case 'image': {
+          const safeWidth =
+            block.width && /^\d+(?:\.\d+)?(?:%|px|cm|mm|in|em|rem)$/.test(block.width)
+              ? block.width
+              : '80%';
+          const cap = block.alt
+            ? `<figcaption style="font-size:0.88rem;color:#4b5563;font-style:italic;margin-top:0.35rem;">${htmlRuns(block.alt)}</figcaption>`
+            : '';
+          sections.push(
+            `<figure style="text-align:center;margin:1.25rem 0;"><img src="${escapeHtml(block.src)}" alt="${escapeHtml(stripInlineSyntax(block.alt) || block.src)}" style="max-width:100%;width:${escapeHtml(safeWidth)};height:auto;" />${cap}</figure>`
+          );
+          break;
+        }
         case 'hr':
           sections.push('<hr/>');
           break;
@@ -808,6 +841,7 @@ function buildLatexBlob(
     `\\usepackage[top=${pageSetup.marginTopIn}in,bottom=${pageSetup.marginBottomIn}in,left=${pageSetup.marginLeftIn}in,right=${pageSetup.marginRightIn}in]{geometry}`,
     '\\usepackage{fancyhdr}',
     '\\usepackage{booktabs}',
+    '\\usepackage{graphicx}',
     '\\pagestyle{fancy}',
     '\\fancyhf{}',
   ];
@@ -865,6 +899,21 @@ function buildLatexBlob(
             out.push(`${row.map(latexRuns).join(' & ')} \\\\`);
           }
           out.push('\\bottomrule', '\\end{tabular}', '');
+          break;
+        }
+        case 'image': {
+          const pctMatch = /^(\d+(?:\.\d+)?)%$/.exec(block.width ?? '');
+          const texWidth = pctMatch
+            ? `${(Number(pctMatch[1]) / 100).toFixed(2)}\\textwidth`
+            : '0.80\\textwidth';
+          out.push(
+            '\\begin{figure}[h]',
+            '  \\centering',
+            `  \\includegraphics[width=${texWidth}]{${block.src}}`,
+            ...(block.alt ? [`  \\caption{${latexRuns(block.alt)}}`] : []),
+            '\\end{figure}',
+            ''
+          );
           break;
         }
         case 'hr':
@@ -926,6 +975,11 @@ function buildPlainTextBlob(markdown: string, cslStyle: string): Blob {
           }
           out.push('');
           break;
+        case 'image': {
+          const caption = stripInlineSyntax(block.alt) || 'Figure';
+          out.push(`[Image: ${caption} (${block.src})]`, '');
+          break;
+        }
         case 'hr':
           out.push('----------------------------------------', '');
           break;

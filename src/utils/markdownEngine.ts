@@ -78,7 +78,7 @@ export const SAMPLE_BIBLIOGRAPHY: Record<string, BibEntry> = {
 
 export const INITIAL_DOCUMENT = `---
 title: Minimalist Typesetting on Low-Memory Linux
-author: Elena Vance
+author: Andrew D. Harris with the help of Gemini
 date: December 2026
 ---
 
@@ -121,7 +121,7 @@ Press **Ctrl+S** or **F5** to compile the active Markdown buffer through \`pando
 // Compact English + technical vocabulary for responsive client-side spellcheck preview
 const BASE_DICTIONARY = new Set(
   (
-    'a about above academic across active add added adding address after again against all allow allows almost along already also always am among an and another any anyone anything anywhere apart appear apple application architecture archive archives are armbian around as ask at author automatic automatically avoid avoids back background bar based be because become becomes been before being below beside best better between bibliography binary block blocks bold book both bottom break breaks buffer build built but by call called calls calm can capability capture card case category cell cells center change changes char character characters check citation citations clean cli click client close code column columns command commands compile compiled compiles compiling complete completely composing config configuration constrained container containers content contents context control controls conversion convert converter converting copy core count create creates crisp cross ctrl current cursor custom cut data date debian december default defaults demo desktop desktops devuan dictionary direct directly directory display doc document documentation documents docx does done down download drag drop each edit editor elena else embed embedded empty enable enabled end engine engineered engines english entry entries environment environments epub error errors every example execute executes export exported exporting expression expressions ext extension external extra fallback fast feature features file files filter filters find first fit flag flagged flags fltk fluxbox focus folio font footnote footnotes for format formats formatting forward frame free from frontmatter full function generate generated gets give global go good group guide handle handled handler handles hardware has have header heading headings help her here highlight highlighted highlighting his home html hunspell i idea idle if image images import imported importing imports in include includes index info inline input insert inserted inspect inspection install installed instead interface into is italic item items its jump keep keeps key keys layout latex left legacy let level libetonyek libhunspell libmupdf libwpd libwps libzip light lightweight like line lines linux list live load loaded loading local lock log long look low lower lua macfarlane macro macros mail main make makefile manage manual map markdown math max mb memory menu message meta metadata method mib minimal minimalist mode model modern modify module modules more most move multi mupdf must my name named names native navigation near need needs never new newpage next no non none not note notes nothing now number numbered numbers object ocr odt of off office often ok on once one only open opened opening opendocument openxml option options or org other our out outline output outputs over overview own page pagebreak pages pane panel pandoc paper paragraph parse parsed parser parsing part pass path pdf pdflatex pdftohtml pdftoppm per preview previous primary print process profile program programmable project prompt proper proprietary prose provide provides public pure push put quick quit ram raspberry rasterize rasterizer rather raw read reader ready real recent record red refresh regular render rendered rendering replace report repository require required requires resident resize resizable resource rest result resulting return rich right ris root route router routing row rows rss run running safe sample save saved saves saving scale scan scanned screen scroll search second section sections see select selected selection send set setting settings setup several shape share sharp sheet sheets shell short shortcut should show shows side sidebar signal simple single size skip slash slate small smooth so software some something sort source space span spans spell spellcheck spellchecking split standard start starter state static status step still store strip strong structure style styled styles stylesheet sub subject subprocess subsystem such suggest suggestion suggestions summary support supported supporting supports surface switch syntax system systems tab table tables tag tags take target template templates temporary term terminal tesseract test tex text than that the their them then there these they thing things think this those through time timeout title to toggle toolbar toolkit tools top total track tree try tu two type types typeset typesetting typst ultra under undo unix unlike unstyled untitled up update updated updates upon upper url us usage use used user users uses using utf valid value values vance var various version via view viewer viewport visual wait want way we web weight welcome well were what when where whether which while white who whole why wide width will window windowing windows with within without word words work workbench working workspace wrap write writer writes writing written xelatex xml yaml year yes yet you your zero zip zoom'
+    'a about above academic across active add added adding address after again against all allow allows almost along already also always am among an and andrew another any anyone anything anywhere apart appear apple application architecture archive archives are armbian around as ask at author automatic automatically avoid avoids back background bar based be because become becomes been before being below beside best better between bibliography binary block blocks bold book both bottom break breaks buffer build built but by call called calls calm can capability capture card case category cell cells center change changes char character characters check citation citations clean cli click client close code column columns command commands compile compiled compiles compiling complete completely composing config configuration constrained container containers content contents context control controls conversion convert converter converting copy core count create creates crisp cross ctrl current cursor custom cut data date debian december default defaults demo desktop desktops devuan dictionary direct directly directory display doc document documentation documents docx does done down download drag drop each edit editor elena else embed embedded empty enable enabled end engine engineered engines english entry entries environment environments epub error errors every example execute executes export exported exporting expression expressions ext extension external extra fallback fast feature features file files filter filters find first fit flag flagged flags fltk fluxbox focus folio font footnote footnotes for format formats formatting forward frame free from frontmatter full function gemini generate generated gets give global go good group guide handle handled handler handles hardware harris has have header heading headings help her here highlight highlighted highlighting his home html hunspell i idea idle if image images import imported importing imports in include includes index info inline input insert inserted inspect inspection install installed instead interface into is italic item items its jump keep keeps key keys layout latex left legacy let level libetonyek libhunspell libmupdf libwpd libwps libzip light lightweight like line lines linux list live load loaded loading local lock log long look low lower lua macfarlane macro macros mail main make makefile manage manual map markdown math max mb memory menu message meta metadata method mib minimal minimalist mode model modern modify module modules more most move multi mupdf must my name named names native navigation near need needs never new newpage next no non none not note notes nothing now number numbered numbers object ocr odt of off office often ok on once one only open opened opening opendocument openxml option options or org other our out outline output outputs over overview own page pagebreak pages pane panel pandoc paper paragraph parse parsed parser parsing part pass path pdf pdflatex pdftohtml pdftoppm per preview previous primary print process profile program programmable project prompt proper proprietary prose provide provides public pure push put quick quit ram raspberry rasterize rasterizer rather raw read reader ready real recent record red refresh regular render rendered rendering replace report repository require required requires resident resize resizable resource rest result resulting return rich right ris root route router routing row rows rss run running safe sample save saved saves saving scale scan scanned screen scroll search second section sections see select selected selection send set setting settings setup several shape share sharp sheet sheets shell short shortcut should show shows side sidebar signal simple single size skip slash slate small smooth so software some something sort source space span spans spell spellcheck spellchecking split standard start starter state static status step still store strip strong structure style styled styles stylesheet sub subject subprocess subsystem such suggest suggestion suggestions summary support supported supporting supports surface switch syntax system systems tab table tables tag tags take target template templates temporary term terminal tesseract test tex text than that the their them then there these they thing things think this those through time timeout title to toggle toolbar toolkit tools top total track tree try tu two type types typeset typesetting typst ultra under undo unix unlike unstyled untitled up update updated updates upon upper url us usage use used user users uses using utf valid value values vance var various version via view viewer viewport visual wait want way we web weight welcome well were what when where whether which while white who whole why wide width will window windowing windows with within without word words work workbench working workspace wrap write writer writes writing written xelatex xml yaml year yes yet you your zero zip zoom'
   ).split(' ')
 );
 
@@ -372,6 +372,25 @@ export function tokenizeMarkdownStyles(
             continue;
           }
         }
+        if (text[j] === '!' && j + 1 < lineEnd && text[j + 1] === '[') {
+          const closeBracket = text.indexOf(']', j + 2);
+          if (closeBracket !== -1 && closeBracket + 1 < lineEnd && text[closeBracket + 1] === '(') {
+            const closeParen = text.indexOf(')', closeBracket + 2);
+            if (closeParen !== -1 && closeParen < lineEnd) {
+              let endIdx = closeParen;
+              if (closeParen + 1 < lineEnd && text[closeParen + 1] === '{') {
+                const closeBrace = text.indexOf('}', closeParen + 2);
+                if (closeBrace !== -1 && closeBrace < lineEnd) {
+                  endIdx = closeBrace;
+                }
+              }
+              for (let p = j; p <= closeBracket; p++) styles[p] = 'F';
+              for (let p = closeBracket + 1; p <= endIdx; p++) styles[p] = 'G';
+              j = endIdx + 1;
+              continue;
+            }
+          }
+        }
         if (text[j] === '[') {
           const close = text.indexOf(']', j + 1);
           if (close !== -1 && close < lineEnd) {
@@ -441,10 +460,18 @@ export function tokenizeMarkdownStyles(
   return runs;
 }
 
+export interface RenderedFootnote {
+  num: number;
+  text: string;
+  kind: 'inline' | 'ref';
+  label?: string;
+  inlineIdx?: number;
+}
+
 export interface RenderedPage {
   pageNumber: number;
   blocks: RenderedBlock[];
-  footnotes: { num: number; text: string }[];
+  footnotes: RenderedFootnote[];
   isTitlePage: boolean;
 }
 
@@ -455,6 +482,7 @@ export type RenderedBlock =
   | { type: 'code'; lang: string; content: string }
   | { type: 'list'; ordered: boolean; items: string[] }
   | { type: 'table'; headers: string[]; rows: string[][] }
+  | { type: 'image'; alt: string; src: string; width?: string; imageIndex: number }
   | { type: 'hr' };
 
 export interface CompiledDocument {
@@ -492,19 +520,65 @@ export function formatInlineCitation(
 export function compileMarkdownToPages(markdown: string, cslStyle: string): CompiledDocument {
   const meta = extractFrontmatter(markdown);
   const body = markdown.slice(meta.bodyStartIndex);
+
+  // Collect reference footnote definitions [^id]: text across the body (outside code fences)
+  const refDefs = new Map<string, string>();
+  {
+    const allLines = body.replace(/\r/g, '').split('\n');
+    let inFence = false;
+    let fenceChar = '`';
+    for (const rawLine of allLines) {
+      const t = rawLine.trim();
+      if (t.startsWith('```') || t.startsWith('~~~')) {
+        if (!inFence) {
+          inFence = true;
+          fenceChar = t[0];
+        } else if (t[0] === fenceChar) {
+          inFence = false;
+        }
+        continue;
+      }
+      if (inFence) continue;
+      const defMatch = /^\[\^([A-Za-z0-9_-]+)\]:\s*(.*)$/.exec(t);
+      if (defMatch) {
+        refDefs.set(defMatch[1], defMatch[2]);
+      }
+    }
+  }
+
   const rawPages = body.split(/^\s*(?:\\newpage|\\pagebreak|<!--\s*pagebreak\s*-->)\s*$/m);
 
   let footnoteCounter = 0;
+  let inlineFootnoteCounter = 0;
+  let imageCounter = 0;
   const citedKeys: string[] = [];
 
   const pages: RenderedPage[] = rawPages.map((pageText, pageIdx) => {
-    const footnotes: { num: number; text: string }[] = [];
+    const footnotes: RenderedFootnote[] = [];
     const processInlineMarkers = (input: string): string => {
-      let out = input.replace(/\^\[([^\]]+)\]/g, (_m, noteText: string) => {
-        footnoteCounter++;
-        footnotes.push({ num: footnoteCounter, text: noteText });
-        return `{{FN:${footnoteCounter}}}`;
-      });
+      // Inline footnotes ^[text] and reference footnotes [^label]
+      let out = input.replace(
+        /\^\[([^\]]*)\]|\[\^([A-Za-z0-9_-]+)\](?!:)/g,
+        (_m, inlineText: string | undefined, refLabel: string | undefined) => {
+          footnoteCounter++;
+          if (refLabel !== undefined) {
+            footnotes.push({
+              num: footnoteCounter,
+              text: refDefs.get(refLabel) ?? '',
+              kind: 'ref',
+              label: refLabel,
+            });
+          } else {
+            footnotes.push({
+              num: footnoteCounter,
+              text: inlineText ?? '',
+              kind: 'inline',
+              inlineIdx: inlineFootnoteCounter++,
+            });
+          }
+          return `{{FN:${footnoteCounter}}}`;
+        }
+      );
       out = out.replace(/\[([^\]]*@[A-Za-z0-9_:-]+[^\]]*)\]/g, (_m, inner: string) => {
         return formatInlineCitation(inner, cslStyle, citedKeys);
       });
@@ -520,6 +594,12 @@ export function compileMarkdownToPages(markdown: string, cslStyle: string): Comp
       const trimmed = line.trim();
 
       if (trimmed === '') {
+        idx++;
+        continue;
+      }
+
+      // Skip reference footnote definition lines (rendered in the bottom-of-page footnote zone)
+      if (/^\[\^([A-Za-z0-9_-]+)\]:\s*/.test(trimmed)) {
         idx++;
         continue;
       }
@@ -546,6 +626,23 @@ export function compileMarkdownToPages(markdown: string, cslStyle: string): Comp
           type: 'heading',
           level: hMatch[1].length,
           text: processInlineMarkers(hMatch[2]),
+        });
+        idx++;
+        continue;
+      }
+
+      // Standalone Markdown image: ![Caption](path/to/image.png){width=80%}
+      const imgMatch =
+        /^!\[([^\]]*)\]\(([^)\s]+)(?:\s+"[^"]*")?\)(?:\{([^}]*)\})?$/.exec(trimmed);
+      if (imgMatch) {
+        const attrRaw = imgMatch[3] ?? '';
+        const widthMatch = /width\s*=\s*([^\s,}]+)/i.exec(attrRaw);
+        blocks.push({
+          type: 'image',
+          alt: processInlineMarkers(imgMatch[1].trim()),
+          src: imgMatch[2].trim(),
+          width: widthMatch ? widthMatch[1].replace(/^["']|["']$/g, '') : undefined,
+          imageIndex: imageCounter++,
         });
         idx++;
         continue;
@@ -618,9 +715,15 @@ export function compileMarkdownToPages(markdown: string, cslStyle: string): Comp
       while (
         idx < lines.length &&
         lines[idx].trim() !== '' &&
-        !/^(#{1,6}\s|```|~~~|>|[-*+]\s|\d+\.\s|\|)/.test(lines[idx].trim())
+        !/^(#{1,6}\s|```|~~~|>|[-*+]\s|\d+\.\s|\||!\[[^\]]*\]\(|\[\^[A-Za-z0-9_-]+\]:)/.test(
+          lines[idx].trim()
+        )
       ) {
         paraLines.push(lines[idx].trim());
+        idx++;
+      }
+      if (paraLines.length === 0) {
+        paraLines.push(trimmed);
         idx++;
       }
       blocks.push({ type: 'paragraph', text: processInlineMarkers(paraLines.join(' ')) });
@@ -635,4 +738,177 @@ export function compileMarkdownToPages(markdown: string, cslStyle: string): Comp
   });
 
   return { meta, pages, citedKeys };
+}
+
+/**
+ * Updates {width=XX%} on the Nth standalone Markdown image line in-place (zero extra buffers).
+ */
+export function updateImageWidthInMarkdown(
+  markdown: string,
+  targetImageIndex: number,
+  widthPct: number
+): string {
+  const clamped = Math.max(15, Math.min(100, Math.round(widthPct)));
+  const meta = extractFrontmatter(markdown);
+  const head = markdown.slice(0, meta.bodyStartIndex);
+  const body = markdown.slice(meta.bodyStartIndex);
+  const lines = body.split('\n');
+
+  let inFence = false;
+  let fenceChar = '`';
+  let seen = 0;
+
+  for (let i = 0; i < lines.length; i++) {
+    const raw = lines[i];
+    const hasCr = raw.endsWith('\r');
+    const clean = hasCr ? raw.slice(0, -1) : raw;
+    const trimmed = clean.trim();
+
+    if (trimmed.startsWith('```') || trimmed.startsWith('~~~')) {
+      if (!inFence) {
+        inFence = true;
+        fenceChar = trimmed[0];
+      } else if (trimmed[0] === fenceChar) {
+        inFence = false;
+      }
+      continue;
+    }
+    if (inFence) continue;
+
+    const m = /^(\s*!\[[^\]]*\]\([^)\s]+(?:\s+"[^"]*")?\))(?:\{([^}]*)\})?(\s*)$/.exec(clean);
+    if (!m) continue;
+
+    if (seen === targetImageIndex) {
+      const prefix = m[1];
+      const existingAttr = (m[2] ?? '').trim();
+      const suffix = m[3] ?? '';
+      let nextAttr: string;
+      if (!existingAttr) {
+        nextAttr = `width=${clamped}%`;
+      } else if (/width\s*=\s*[^\s,}]+/i.test(existingAttr)) {
+        nextAttr = existingAttr.replace(/width\s*=\s*[^\s,}]+/i, `width=${clamped}%`);
+      } else {
+        nextAttr = `${existingAttr} width=${clamped}%`;
+      }
+      lines[i] = `${prefix}{${nextAttr}}${suffix}${hasCr ? '\r' : ''}`;
+      return head + lines.join('\n');
+    }
+    seen++;
+  }
+
+  return markdown;
+}
+
+/**
+ * Updates either an inline ^[text] footnote or a bottom-of-page [^label]: text definition
+ * directly inside the single Markdown string.
+ */
+export function updateFootnoteInMarkdown(
+  markdown: string,
+  fn: RenderedFootnote,
+  nextText: string
+): string {
+  const singleLine = nextText.replace(/[\r\n]+/g, ' ');
+  const meta = extractFrontmatter(markdown);
+  const head = markdown.slice(0, meta.bodyStartIndex);
+  const body = markdown.slice(meta.bodyStartIndex);
+
+  if (fn.kind === 'ref' && fn.label) {
+    const escaped = fn.label.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const defRe = new RegExp(`^(\\[\\^${escaped}\\]:[ \\t]*)(.*)$`, 'm');
+    if (defRe.test(body)) {
+      return head + body.replace(defRe, `$1${singleLine}`);
+    }
+    const sep = body.endsWith('\n') ? '' : '\n';
+    return `${head}${body}${sep}\n[^${fn.label}]: ${singleLine}\n`;
+  }
+
+  if (fn.kind === 'inline' && fn.inlineIdx !== undefined) {
+    const safeInline = singleLine.replace(/\]/g, ')');
+    let seen = 0;
+    const lines = body.split('\n');
+    let inFence = false;
+    let fenceChar = '`';
+
+    for (let i = 0; i < lines.length; i++) {
+      const t = lines[i].trim();
+      if (t.startsWith('```') || t.startsWith('~~~')) {
+        if (!inFence) {
+          inFence = true;
+          fenceChar = t[0];
+        } else if (t[0] === fenceChar) {
+          inFence = false;
+        }
+        continue;
+      }
+      if (inFence) continue;
+      if (/^\[\^[A-Za-z0-9_-]+\]:/.test(t)) continue;
+
+      lines[i] = lines[i].replace(/\^\[([^\]]*)\]/g, (match) => {
+        if (seen++ === fn.inlineIdx) {
+          return `^[${safeInline}]`;
+        }
+        return match;
+      });
+    }
+    return head + lines.join('\n');
+  }
+
+  return markdown;
+}
+
+/**
+ * Inserts a numbered Pandoc reference footnote [^n] at cursorOffset and places
+ * its definition [^n]: at the bottom of the current page (just before the next
+ * pagebreak or end of document). Zero extra RAM or shadow buffers.
+ */
+export function insertPageFootnoteInMarkdown(
+  markdown: string,
+  cursorOffset: number
+): { nextMarkdown: string; caretAfterRef: number; label: string; pageIndex: number } {
+  const clampedCursor = Math.max(0, Math.min(cursorOffset, markdown.length));
+
+  // Find next unused numeric footnote label
+  const used = new Set<number>();
+  for (const m of markdown.matchAll(/\[\^(\d+)\]/g)) {
+    used.add(Number(m[1]));
+  }
+  let n = 1;
+  while (used.has(n)) n++;
+  const label = String(n);
+  const refToken = `[^${label}]`;
+
+  // Insert [^n] at the cursor
+  const withRef =
+    markdown.slice(0, clampedCursor) + refToken + markdown.slice(clampedCursor);
+  const caretAfterRef = clampedCursor + refToken.length;
+
+  // Locate the bottom of the current page (before the next \newpage / \pagebreak / EOF)
+  const meta = extractFrontmatter(withRef);
+  const afterRef = withRef.slice(caretAfterRef);
+  const pbMatch = /^\s*(?:\\newpage|\\pagebreak|<!--\s*pagebreak\s*-->)\s*$/m.exec(afterRef);
+  const pageEndOffset = pbMatch ? caretAfterRef + pbMatch.index : withRef.length;
+
+  const beforePageEnd = withRef.slice(0, pageEndOffset).replace(/[ \t]*$/, '');
+  const afterPageEnd = withRef.slice(pageEndOffset);
+  const needsDoubleNewline =
+    beforePageEnd.length > 0 && !beforePageEnd.endsWith('\n\n') && !/\[\^\d+\]:[^\n]*\n?$/.test(beforePageEnd);
+  const prefix = beforePageEnd.endsWith('\n')
+    ? needsDoubleNewline
+      ? '\n'
+      : ''
+    : needsDoubleNewline
+    ? '\n\n'
+    : '\n';
+  const defLine = `${prefix}[^${label}]: \n${afterPageEnd ? '\n' : ''}`;
+  const nextMarkdown = beforePageEnd + defLine + afterPageEnd;
+
+  // Determine which 0-based page the footnote belongs to
+  const bodyBeforeCursor = withRef.slice(meta.bodyStartIndex, caretAfterRef);
+  const pageBreaksBefore = bodyBeforeCursor.match(
+    /^\s*(?:\\newpage|\\pagebreak|<!--\s*pagebreak\s*-->)\s*$/gm
+  );
+  const pageIndex = pageBreaksBefore ? pageBreaksBefore.length : 0;
+
+  return { nextMarkdown, caretAfterRef, label, pageIndex };
 }

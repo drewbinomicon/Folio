@@ -48,11 +48,19 @@ BOOL folio_write_text_file_safe(const char* path, const char* data, DWORD len, c
 /* Non-blocking CreateProcessA + CreatePipe background jobs posting WM_FOLIO_PIPE_DONE */
 BOOL folio_import_async(HWND notifyHwnd, const char* sourcePath);
 BOOL folio_export_async(HWND notifyHwnd, const char* markdownText, const char* outputPath,
-                        const char* formatExt, const FolioPageSetup* ps, BOOL openAfter);
+                        const char* formatExt, const char* sourceDir,
+                        const FolioPageSetup* ps, BOOL openAfter);
 
 void folio_free_pipe_result(FolioPipeResult* res);
 
 /* Native Windows 95+ GDI Printer (works with zero external tools installed) */
-BOOL folio_print_gdi(HWND ownerHwnd, const char* docTitle, const char* text, const FolioPageSetup* ps);
+BOOL folio_print_gdi(HWND ownerHwnd, const char* docTitle, const char* sourceDir,
+                     const char* text, const FolioPageSetup* ps);
+
+/* Live in-window GDI page preview (zero PDFs, zero persistent bitmap RAM, Win95-11) */
+int folio_render_preview_gdi(HDC hdc, const RECT* clientRc, int scrollY,
+                             const char* docTitle, const char* sourceDir,
+                             const char* text, const FolioPageSetup* ps,
+                             int* outPageCount);
 
 #endif /* FOLIO_PIPELINE_WIN32_H */

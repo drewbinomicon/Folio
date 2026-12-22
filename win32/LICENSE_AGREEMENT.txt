@@ -26,14 +26,16 @@ This program is distributed in the hope that it will be useful, but WITHOUT
 ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS
 FOR A PARTICULAR PURPOSE. See the GNU General Public License for more details.
 
-BUNDLED OPTIONAL THIRD-PARTY CONVERSION TOOLS
+BUNDLED THIRD-PARTY CONVERSION DEPENDENCIES
 -------------------------------------------------------------------------------
 When built with bundled conversion tools enabled, this installer also packages
 standalone open-source command-line utilities in the "tools\" subfolder:
   - Pandoc (https://pandoc.org) — Licensed under GNU GPL-2.0-or-later
   - Typst  (https://typst.app)  — Licensed under Apache License 2.0
 
-Each bundled utility remains subject to its respective open-source license.
+Each bundled utility remains subject to its respective open-source license,
+presented for your acceptance on the following installer screen and installed
+as DEPENDENCIES_LICENSE.txt.
 
 CANONICAL LICENSE TEXT
 -------------------------------------------------------------------------------

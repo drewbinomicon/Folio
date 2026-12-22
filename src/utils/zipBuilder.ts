@@ -1,6 +1,6 @@
 export interface ZipInputFile {
   path: string;
-  content: string;
+  content: string | Uint8Array;
 }
 
 export interface ArchiveInspection {
@@ -55,7 +55,8 @@ export function buildZipArchive(files: ZipInputFile[]): Blob {
 
   for (const file of files) {
     const nameBytes = encoder.encode(file.path);
-    const dataBytes = encoder.encode(file.content);
+    const dataBytes =
+      typeof file.content === 'string' ? encoder.encode(file.content) : file.content;
     const checksum = crc32(dataBytes);
 
     // Local file header (30 bytes + filename)

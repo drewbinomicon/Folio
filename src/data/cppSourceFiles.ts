@@ -1392,6 +1392,8 @@ public:
     void insertFootnote();
     void insertCitation();
     void insertMarkdownTable();
+    void insertImage(const std::filesystem::path& documentDir = {});
+    bool adjustImageWidth(int deltaPct);
     void insertPageBreak();
 
     bool loadDictionary(const std::filesystem::path& affPath,
@@ -1436,6 +1438,7 @@ private:
     content: `#include "EditorWidget.hpp"
 
 #include <FL/Fl.H>
+#include <FL/Fl_File_Chooser.H>
 #include <FL/Fl_Menu_Item.H>
 #include <FL/fl_ask.H>
 #include <hunspell/hunspell.hxx>
@@ -1580,7 +1583,27 @@ void EditorWidget::applyHeading(int level) {
     take_focus();
 }
 
-void EditorWidget::insertFootnote() { wrapSelection("^[", "]", "Footnote text"); }
+void EditorWidget::insertFootnote() {
+    // Zero extra RAM: insert [^n] at cursor and place [^n]: at bottom of current page
+    const std::string full = getText();
+    int n = 1;
+    while (full.find("[^" + std::to_string(n) + "]") != std::string::npos) ++n;
+    const std::string label = std::to_string(n);
+    const std::string refTok = "[^" + label + "]";
+
+    const int pos = insert_position();
+    textBuf_->insert(pos, refTok.c_str());
+
+    const int afterRef = pos + static_cast<int>(refTok.size());
+    const std::string updated = getText();
+    std::size_t pbPos = updated.find("\\n\\\\newpage", static_cast<std::size_t>(afterRef));
+    int insertDefAt = (pbPos == std::string::npos) ? textBuf_->length() : static_cast<int>(pbPos);
+    const std::string defLine = "\\n\\n[^" + label + "]: ";
+    textBuf_->insert(insertDefAt, defLine.c_str());
+    insert_position(insertDefAt + static_cast<int>(defLine.size()));
+    show_insert_position();
+    take_focus();
+}
 
 void EditorWidget::insertCitation() {
     const char* key = fl_input("Insert Citation Key (without @):", "author2024");
@@ -1601,6 +1624,63 @@ void EditorWidget::insertMarkdownTable() {
     textBuf_->insert(pos, kTable);
     insert_position(pos + static_cast<int>(std::strlen(kTable)));
     take_focus();
+}
+
+void EditorWidget::insertImage(const std::filesystem::path& documentDir) {
+    const char* chosen = fl_file_chooser(
+        "Insert Image", "*.{png,jpg,jpeg,gif,bmp,tif,tiff,webp,svg,pdf}", nullptr);
+    if (!chosen || chosen[0] == '\\0') return;
+
+    const std::filesystem::path imgPath(chosen);
+    std::string refPath = imgPath.generic_string();
+    if (!documentDir.empty()) {
+        std::error_code ec;
+        const auto rel = std::filesystem::relative(imgPath, documentDir, ec);
+        if (!ec && !rel.empty()) refPath = rel.generic_string();
+    }
+
+    std::string caption = imgPath.stem().string();
+    for (char& ch : caption) {
+        if (ch == '_' || ch == '-') ch = ' ';
+    }
+    if (caption.empty()) caption = "Figure";
+
+    const std::string snippet = "\\n![" + caption + "](" + refPath + "){width=80%}\\n";
+    const int pos = insert_position();
+    textBuf_->insert(pos, snippet.c_str());
+    insert_position(pos + static_cast<int>(snippet.size()));
+    take_focus();
+}
+
+bool EditorWidget::adjustImageWidth(int deltaPct) {
+    const int pos = insert_position();
+    const int ls = textBuf_->line_start(pos);
+    const int le = textBuf_->line_end(pos);
+    FlOwnedStr raw(textBuf_->text_range(ls, le));
+    std::string line = raw ? std::string(raw.get()) : std::string();
+    if (line.find("![") == std::string::npos || line.find("](") == std::string::npos) {
+        return false;
+    }
+    int pct = 80;
+    const std::size_t wPos = line.find("width=");
+    if (wPos != std::string::npos) {
+        std::size_t numStart = wPos + 6;
+        std::size_t numEnd = numStart;
+        while (numEnd < line.size() && std::isdigit(static_cast<unsigned char>(line[numEnd]))) ++numEnd;
+        if (numEnd > numStart) pct = std::atoi(line.substr(numStart, numEnd - numStart).c_str());
+        pct = std::clamp(pct + deltaPct, 15, 100);
+        std::size_t repEnd = (numEnd < line.size() && line[numEnd] == '%') ? numEnd + 1 : numEnd;
+        line.replace(numStart, repEnd - numStart, std::to_string(pct) + "%");
+    } else {
+        pct = std::clamp(80 + deltaPct, 15, 100);
+        const std::size_t cp = line.rfind(')');
+        if (cp == std::string::npos) return false;
+        line.insert(cp + 1, "{width=" + std::to_string(pct) + "%}");
+    }
+    textBuf_->replace(ls, le, line.c_str());
+    insert_position(ls + static_cast<int>(line.size()));
+    take_focus();
+    return true;
 }
 
 void EditorWidget::insertPageBreak() {
@@ -1758,6 +1838,25 @@ void EditorWidget::parseAndStyleBuffer() {
                     std::size_t c = text.find(text[j], j + 1);
                     if (c != std::string::npos && c < le) { std::fill(styles.begin()+j, styles.begin()+c+1, 'H'); j = c+1; continue; }
                 } else if (text[j] == '^' && j+1 < le && text[j+1] == '[') {
+                    std::size_t c = text.find(']', j+2);
+                    if (c != std::string::npos && c < le) { std::fill(styles.begin()+j, styles.begin()+c+1, 'F'); j = c+1; continue; }
+                } else if (text[j] == '!' && j+1 < le && text[j+1] == '[') {
+                    std::size_t cb = text.find(']', j+2);
+                    if (cb != std::string::npos && cb + 1 < le && text[cb+1] == '(') {
+                        std::size_t cp = text.find(')', cb+2);
+                        if (cp != std::string::npos && cp < le) {
+                            std::size_t endIdx = cp;
+                            if (cp + 1 < le && text[cp+1] == '{') {
+                                std::size_t cbr = text.find('}', cp+2);
+                                if (cbr != std::string::npos && cbr < le) endIdx = cbr;
+                            }
+                            std::fill(styles.begin()+j, styles.begin()+cb+1, 'F');
+                            std::fill(styles.begin()+cb+1, styles.begin()+endIdx+1, 'G');
+                            j = endIdx + 1;
+                            continue;
+                        }
+                    }
+                } else if (text[j] == '[' && j+1 < le && text[j+1] == '^') {
                     std::size_t c = text.find(']', j+2);
                     if (c != std::string::npos && c < le) { std::fill(styles.begin()+j, styles.begin()+c+1, 'F'); j = c+1; continue; }
                 } else if (text[j] == '[') {
@@ -2367,6 +2466,22 @@ void FolioApp::buildUi() {
     menuBar_->add("&File/Export As/Plain Text (.txt)...", 0, [](Fl_Widget*, void* d) { static_cast<FolioApp*>(d)->actionExport(ExportFormat::PlainText, "Export Plain Text", "*.txt", ".txt"); }, this, FL_MENU_DIVIDER);
     menuBar_->add("&File/Export As/PDF Document (.pdf)...", 0, [](Fl_Widget*, void* d) { static_cast<FolioApp*>(d)->actionExport(ExportFormat::Pdf, "Export PDF", "*.pdf", ".pdf"); }, this);
     menuBar_->add("&File/&Quit", FL_CTRL + 'q', [](Fl_Widget*, void* d) { static_cast<FolioApp*>(d)->window_->hide(); }, this);
+    menuBar_->add("&Insert/&Footnote", 0, [](Fl_Widget*, void* d) { static_cast<FolioApp*>(d)->editor_->insertFootnote(); }, this);
+    menuBar_->add("&Insert/&Citation...", 0, [](Fl_Widget*, void* d) { static_cast<FolioApp*>(d)->editor_->insertCitation(); }, this);
+    menuBar_->add("&Insert/Markdown &Table", 0, [](Fl_Widget*, void* d) { static_cast<FolioApp*>(d)->editor_->insertMarkdownTable(); }, this);
+    menuBar_->add("&Insert/Insert &Image...", FL_CTRL + FL_SHIFT + 'i', [](Fl_Widget*, void* d) {
+        auto* app = static_cast<FolioApp*>(d);
+        app->editor_->insertImage(app->currentFile_.empty() ? std::filesystem::path{} : app->currentFile_.parent_path());
+    }, this);
+    menuBar_->add("&Insert/Grow Image (+10%)", FL_CTRL + ']', [](Fl_Widget*, void* d) {
+        auto* app = static_cast<FolioApp*>(d);
+        if (app->editor_->adjustImageWidth(10)) app->actionCompilePreview();
+    }, this);
+    menuBar_->add("&Insert/Shrink Image (-10%)", FL_CTRL + '[', [](Fl_Widget*, void* d) {
+        auto* app = static_cast<FolioApp*>(d);
+        if (app->editor_->adjustImageWidth(-10)) app->actionCompilePreview();
+    }, this, FL_MENU_DIVIDER);
+    menuBar_->add("&Insert/&Page Break", FL_CTRL + FL_Enter, [](Fl_Widget*, void* d) { static_cast<FolioApp*>(d)->editor_->insertPageBreak(); }, this);
     menuBar_->add("&Tools/&Compile PDF Preview", FL_F + 5, [](Fl_Widget*, void* d) { static_cast<FolioApp*>(d)->actionCompilePreview(); }, this);
 
     toolbar_ = new Fl_Group(0, kMenuBarH, W, kToolbarH);
@@ -2395,7 +2510,15 @@ void FolioApp::buildUi() {
         exportBtn->add("LaTeX Source (.tex)...", 0, [](Fl_Widget*, void* d) { static_cast<FolioApp*>(d)->actionExport(ExportFormat::Latex, "Export LaTeX", "*.tex", ".tex"); }, this);
         exportBtn->add("Plain Text (.txt)...", 0, [](Fl_Widget*, void* d) { static_cast<FolioApp*>(d)->actionExport(ExportFormat::PlainText, "Export Plain Text", "*.txt", ".txt"); }, this, FL_MENU_DIVIDER);
         exportBtn->add("PDF Document (.pdf)...", 0, [](Fl_Widget*, void* d) { static_cast<FolioApp*>(d)->actionExport(ExportFormat::Pdf, "Export PDF", "*.pdf", ".pdf"); }, this);
-        tx += 102;
+        tx += 100;
+
+        auto* imgBtn = new Fl_Button(tx, ty, 58, bh, "Image");
+        imgBtn->labelsize(12);
+        imgBtn->callback([](Fl_Widget*, void* d) {
+            auto* app = static_cast<FolioApp*>(d);
+            app->editor_->insertImage(app->currentFile_.empty() ? std::filesystem::path{} : app->currentFile_.parent_path());
+        }, this);
+        tx += 64;
 
         auto* compileBtn = new Fl_Button(W - 108, ty, 100, bh, "Compile PDF");
         compileBtn->labelsize(12);
@@ -2500,14 +2623,16 @@ void FolioApp::actionSave(bool saveAs) {
 void FolioApp::actionExport(ExportFormat fmt, const char* title, const char* pattern, const char* ext) {
     const char* chosen = fl_file_chooser(title, pattern, (std::string("document") + ext).c_str());
     if (!chosen) return;
-    pipeline_->exportDocumentAsync(editor_->getText(), chosen, fmt, {}, [this](ExportResult res) {
+    const auto srcDir = currentFile_.empty() ? std::filesystem::path{} : currentFile_.parent_path();
+    pipeline_->exportDocumentAsync(editor_->getText(), chosen, fmt, srcDir, [this](ExportResult res) {
         Fl::awake(&FolioApp::onExportCompleteAwake, new ExportAwakePayload{this, std::move(res), false});
     });
 }
 
 void FolioApp::actionCompilePreview() {
     setCompileStatus("Compiling PDF preview...");
-    pipeline_->compilePreviewPdfAsync(editor_->getText(), {}, [this](ExportResult res) {
+    const auto srcDir = currentFile_.empty() ? std::filesystem::path{} : currentFile_.parent_path();
+    pipeline_->compilePreviewPdfAsync(editor_->getText(), srcDir, [this](ExportResult res) {
         Fl::awake(&FolioApp::onExportCompleteAwake, new ExportAwakePayload{this, std::move(res), true});
     });
 }

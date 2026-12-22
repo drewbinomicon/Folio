@@ -13,18 +13,33 @@ A standalone, barebones Win32 C99 port of **Folio** designed to run natively on 
 
 ## Building & Creating the Windows Installer
 
-### Automated Windows Build & Installer (`build-installer.ps1` — Recommended on Windows)
+### Self-Contained PowerShell Bootstrap & Installer (`build-installer.ps1` — Recommended)
 
-Run a single PowerShell command to automatically download all build & runtime prerequisites (32-bit MinGW-w64 i686 MSVCRT toolchain, NSIS 3.x, Pandoc, Typst, and canonical GNU GPL-3.0 text), compile `folio.exe`, and bake everything into `win32\dist\Folio-Setup-Win32-1.0.0.exe` with a full GPL-3.0 license agreement screen:
+`build-installer.ps1` has **every required repository file baked directly inside it** (`main.c`, `pipeline_win32.c`, `pipeline_win32.h`, `resource.h`, `folio.rc`, `compile.bat`, `installer.nsi`, `LICENSE_AGREEMENT.txt`, `README.md`, `Makefile`, and `filters\pagebreak.lua`). You can download just `build-installer.ps1`, drop it into any empty folder, and run:
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File win32\build-installer.ps1
+# Unpacks all files, pulls prerequisites (MinGW/NSIS/Pandoc/Typst/GPLv3), runs compile.bat, and builds installer:
+powershell -ExecutionPolicy Bypass -File build-installer.ps1
+
+# Force Visual Studio Community 2026 (cl.exe) or MinGW-w64 i686:
+powershell -ExecutionPolicy Bypass -File build-installer.ps1 -Compiler MSVC
+powershell -ExecutionPolicy Bypass -File build-installer.ps1 -Compiler MinGW
+
+# Unpack all files & prerequisites only, ready to invoke compile.bat manually:
+powershell -ExecutionPolicy Bypass -File build-installer.ps1 -PrepareOnly
+
+# Minimal Windows 95-sized installer without Pandoc/Typst (native RTF/HTML/TXT/GDI Print):
+powershell -ExecutionPolicy Bypass -File build-installer.ps1 -LiteOnly
 ```
 
-For a minimal Windows 95–sized installer without Pandoc/Typst (relying on built-in RTF/HTML/TXT export and GDI printing):
+### Direct Compilation with `compile.bat` (MinGW or Visual Studio Community 2026)
 
-```powershell
-powershell -ExecutionPolicy Bypass -File win32\build-installer.ps1 -LiteOnly
+Once unpacked, run `compile.bat` directly anytime:
+
+```bat
+compile.bat          &REM Auto-detects MinGW-w64 i686 or Visual Studio Community 2026
+compile.bat mingw    &REM Compile with 32-bit MinGW-w64 i686 (Win95-11 PE Subsystem 4.0)
+compile.bat msvc     &REM Compile with Visual Studio Community 2026 / 2022 / 2019 (cl.exe /MT)
 ```
 
 ### Cross-Compile Standalone Binary on Linux / Raspberry Pi OS / Ubuntu
@@ -36,20 +51,6 @@ make
 ```
 
 This produces a standalone `win32/folio.exe` (~45 KB).
-
-### Native Build on Windows (MinGW32 / MSYS2)
-
-```bat
-cd win32
-mingw32-make CC=gcc WINDRES=windres
-```
-
-### Visual C++ 6.0 / Legacy Windows SDK (`cl.exe`)
-
-```bat
-rc folio.rc
-cl /O1 /DWIN32_LEAN_AND_MEAN /DWINVER=0x0400 /D_WIN32_WINDOWS=0x0400 main.c pipeline_win32.c folio.res user32.lib gdi32.lib comdlg32.lib comctl32.lib shell32.lib /link /SUBSYSTEM:WINDOWS,4.0 /OUT:folio.exe
-```
 
 ## License & Credits
 

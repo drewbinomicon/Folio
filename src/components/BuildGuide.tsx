@@ -68,25 +68,24 @@ make release
   },
   win32: {
     label: 'Windows 95–11 (win32/)',
-    note: 'Standalone ~45 KB Win32 C99 binary targeting PE Subsystem 4.0 and i486, plus an ANSI NSIS installer with GPL-3.0 license agreement. The PowerShell build script automatically pulls MinGW i686, NSIS, Pandoc, Typst, and canonical GPLv3 text and bakes them into Folio-Setup-Win32.exe.',
-    commands: `# Option 1 (Windows): Automated PowerShell build + installer with baked prerequisites
-# Pulls MinGW i686 MSVCRT, NSIS 3.x, Pandoc, Typst & GPL-3.0 text automatically:
-powershell -ExecutionPolicy Bypass -File win32\\build-installer.ps1
+    note: 'build-installer.ps1 is 100% self-contained with every required Win32 repo file baked inside. Drop it into any folder to unpack all sources + compile.bat, pull prerequisites (MinGW i686 / NSIS / Pandoc / Typst / GPL-3.0 text), compile with MinGW or Visual Studio Community 2026, and bake Folio-Setup-Win32.exe.',
+    commands: `# Option 1 (Windows): Self-contained .ps1 (download build-installer.ps1 alone from Source tab)
+# Unpacks all baked repo files, pulls prerequisites, runs compile.bat & bakes the installer:
+powershell -ExecutionPolicy Bypass -File build-installer.ps1
 
-# Optional Win95-sized barebones installer (skips Pandoc/Typst; native RTF/HTML/TXT/GDI Print):
-powershell -ExecutionPolicy Bypass -File win32\\build-installer.ps1 -LiteOnly
+# Choose compiler explicitly (Visual Studio Community 2026 or MinGW-w64 i686):
+powershell -ExecutionPolicy Bypass -File build-installer.ps1 -Compiler MSVC
+powershell -ExecutionPolicy Bypass -File build-installer.ps1 -Compiler MinGW
+
+# Or unpack & pull prerequisites only, then run compile.bat manually:
+powershell -ExecutionPolicy Bypass -File build-installer.ps1 -PrepareOnly
+compile.bat msvc
+compile.bat mingw
 
 # Option 2: Cross-compile standalone win32/folio.exe from Linux / Raspberry Pi OS / Ubuntu
 sudo apt install -y gcc-mingw-w64-i686
 cd win32
-make
-
-# Option 3: Visual C++ 6.0 / Legacy Windows SDK (cl.exe)
-rc folio.rc
-cl /O1 /DWIN32_LEAN_AND_MEAN /DWINVER=0x0400 /D_WIN32_WINDOWS=0x0400 \\
-  main.c pipeline_win32.c folio.res \\
-  user32.lib gdi32.lib comdlg32.lib comctl32.lib shell32.lib \\
-  /link /SUBSYSTEM:WINDOWS,4.0 /OUT:folio.exe`,
+make`,
   },
 };
 

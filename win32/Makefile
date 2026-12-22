@@ -26,7 +26,7 @@ CFLAGS += -std=c99 -Os -march=i486 -Wall -Wextra -Wno-unused-parameter \
 LDFLAGS += -mwindows -static-libgcc \
            -Wl,--subsystem,windows:4.0 -Wl,--gc-sections -s
 
-LDLIBS  += -luser32 -lgdi32 -lcomdlg32 -lcomctl32 -lshell32
+LDLIBS  += -luser32 -lgdi32 -lcomdlg32 -lcomctl32 -lshell32 -ladvapi32
 
 .PHONY: all clean
 
@@ -38,7 +38,7 @@ $(TARGET): $(OBJS)
 $(BUILD_DIR)/%.o: %.c resource.h pipeline_win32.h | $(BUILD_DIR)
 	$(CC) $(CFLAGS) -c $< -o $@
 
-$(BUILD_DIR)/folio_res.o: folio.rc resource.h | $(BUILD_DIR)
+$(BUILD_DIR)/folio_res.o: folio.rc resource.h folio.ico | $(BUILD_DIR)
 	$(WINDRES) -O coff $< -o $@
 
 $(BUILD_DIR):

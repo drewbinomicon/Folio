@@ -1,13 +1,16 @@
 import win32Readme from '../../win32/README.md?raw';
 import win32Makefile from '../../win32/Makefile?raw';
 import win32BuildPs1 from '../../win32/build-installer.ps1?raw';
+import win32CompileBat from '../../win32/compile.bat?raw';
 import win32InstallerNsi from '../../win32/installer.nsi?raw';
 import win32LicenseAgreement from '../../win32/LICENSE_AGREEMENT.txt?raw';
+import win32DepsLicense from '../../win32/DEPENDENCIES_LICENSE.txt?raw';
 import win32ResourceH from '../../win32/resource.h?raw';
 import win32FolioRc from '../../win32/folio.rc?raw';
 import win32PipelineH from '../../win32/pipeline_win32.h?raw';
 import win32PipelineC from '../../win32/pipeline_win32.c?raw';
 import win32MainC from '../../win32/main.c?raw';
+import { decodeWin32FolioIco } from './win32FolioIco';
 
 export interface Win32SourceFile {
   path: string;
@@ -17,20 +20,39 @@ export interface Win32SourceFile {
   content: string;
 }
 
+export interface Win32BinaryFile {
+  path: string;
+  bytes: Uint8Array;
+}
+
+export const WIN32_BINARY_FILES: Win32BinaryFile[] = [
+  {
+    path: 'win32/folio.ico',
+    bytes: decodeWin32FolioIco(),
+  },
+];
+
 export const WIN32_SOURCE_FILES: Win32SourceFile[] = [
+  {
+    path: 'win32/build-installer.ps1',
+    language: 'text',
+    platform: 'win32',
+    summary: 'Self-contained PowerShell script with all Win32 repo files baked in; unpacks sources, pulls prerequisites, executes compile.bat (MinGW or VS Community 2026), and builds the NSIS installer.',
+    content: win32BuildPs1,
+  },
+  {
+    path: 'win32/compile.bat',
+    language: 'text',
+    platform: 'win32',
+    summary: 'Windows batch compiler supporting MinGW-w64 i686 (Win95–11 PE 4.0) and Visual Studio Community 2026 (cl.exe /MT via vswhere).',
+    content: win32CompileBat,
+  },
   {
     path: 'win32/README.md',
     language: 'text',
     platform: 'win32',
     summary: 'Windows 95 through Windows 11 compatibility notes, installer packaging, and build instructions.',
     content: win32Readme,
-  },
-  {
-    path: 'win32/build-installer.ps1',
-    language: 'text',
-    platform: 'win32',
-    summary: 'Automated PowerShell script that pulls MinGW i686, NSIS 3.x, Pandoc, Typst, and canonical GPLv3 text, compiles folio.exe, and bakes the installer.',
-    content: win32BuildPs1,
   },
   {
     path: 'win32/installer.nsi',
@@ -45,6 +67,13 @@ export const WIN32_SOURCE_FILES: Win32SourceFile[] = [
     platform: 'win32',
     summary: 'GPL-3.0-or-later software license agreement header & offline fallback crediting Andrew D. Harris with the help of Gemini.',
     content: win32LicenseAgreement,
+  },
+  {
+    path: 'win32/DEPENDENCIES_LICENSE.txt',
+    language: 'text',
+    platform: 'win32',
+    summary: 'Bundled dependencies license acceptance text covering Pandoc (GPL-2.0-or-later), Typst (Apache-2.0), and optional Antiword.',
+    content: win32DepsLicense,
   },
   {
     path: 'win32/Makefile',

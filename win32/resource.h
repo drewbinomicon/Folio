@@ -5,6 +5,7 @@
 #ifndef FOLIO_WIN32_RESOURCE_H
 #define FOLIO_WIN32_RESOURCE_H
 
+#define IDI_APPICON            100
 #define IDR_MAINMENU           101
 #define IDR_ACCEL              102
 #define IDD_HEADERS_FOOTERS    103
@@ -19,6 +20,9 @@
 #define IDC_BTN_SAVE           205
 #define IDC_BTN_EXPORT         206
 #define IDC_BTN_PRINT          207
+#define IDC_BTN_IMAGE          208
+#define IDC_BTN_PREVIEW        209
+#define IDC_PREVIEW_PANE       210
 
 /* File menu */
 #define IDM_FILE_NEW           1001
@@ -55,11 +59,15 @@
 #define IDM_INS_CITATION       3007
 #define IDM_INS_TABLE          3008
 #define IDM_INS_PAGEBREAK      3009
+#define IDM_INS_IMAGE          3010
+#define IDM_INS_IMG_GROW       3011
+#define IDM_INS_IMG_SHRINK     3012
 
 /* Tools & View menu */
 #define IDM_TOOLS_PREVIEW_PDF  4001
 #define IDM_VIEW_OUTLINE       4002
 #define IDM_VIEW_WORDWRAP      4003
+#define IDM_VIEW_PREVIEW       4004
 #define IDM_HELP_ABOUT         5001
 
 /* Dialog controls: Headers & Footers */

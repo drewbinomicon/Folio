@@ -5,6 +5,8 @@
 #include <windows.h>
 #include "resource.h"
 
+IDI_APPICON ICON "folio.ico"
+
 IDR_MAINMENU MENU
 BEGIN
     POPUP "&File"
@@ -55,6 +57,10 @@ BEGIN
         MENUITEM "&Footnote ^[]",                   IDM_INS_FOOTNOTE
         MENUITEM "&Citation [@key]...",             IDM_INS_CITATION
         MENUITEM "Markdown &Table",                 IDM_INS_TABLE
+        MENUITEM "I&mage...\tCtrl+Shift+I",         IDM_INS_IMAGE
+        MENUITEM "Grow Image (+10%)\tCtrl+]",       IDM_INS_IMG_GROW
+        MENUITEM "Shrink Image (-10%)\tCtrl+[",     IDM_INS_IMG_SHRINK
+        MENUITEM SEPARATOR
         MENUITEM "&Page Break\tCtrl+Enter",         IDM_INS_PAGEBREAK
     END
     POPUP "&Tools"
@@ -64,6 +70,7 @@ BEGIN
     POPUP "&View"
     BEGIN
         MENUITEM "&Outline Sidebar\tF9",            IDM_VIEW_OUTLINE, CHECKED
+        MENUITEM "Live GDI Page &Preview\tF8",      IDM_VIEW_PREVIEW, CHECKED
     END
     POPUP "&Help"
     BEGIN
@@ -79,11 +86,15 @@ BEGIN
     "P",        IDM_FILE_PRINT,        VIRTKEY, CONTROL
     "B",        IDM_INS_BOLD,          VIRTKEY, CONTROL
     "I",        IDM_INS_ITALIC,        VIRTKEY, CONTROL
+    "I",        IDM_INS_IMAGE,         VIRTKEY, CONTROL, SHIFT
     "1",        IDM_INS_H1,            VIRTKEY, CONTROL
     "2",        IDM_INS_H2,            VIRTKEY, CONTROL
     "3",        IDM_INS_H3,            VIRTKEY, CONTROL
+    0xDD,       IDM_INS_IMG_GROW,      VIRTKEY, CONTROL
+    0xDB,       IDM_INS_IMG_SHRINK,    VIRTKEY, CONTROL
     VK_RETURN,  IDM_INS_PAGEBREAK,     VIRTKEY, CONTROL
     VK_F5,      IDM_TOOLS_PREVIEW_PDF, VIRTKEY
+    VK_F8,      IDM_VIEW_PREVIEW,      VIRTKEY
     VK_F9,      IDM_VIEW_OUTLINE,      VIRTKEY
 END
 
@@ -126,17 +137,18 @@ BEGIN
     PUSHBUTTON      "Cancel", IDCANCEL, 150, 46, 50, 14
 END
 
-IDD_ABOUT DIALOG DISCARDABLE 0, 0, 240, 96
+IDD_ABOUT DIALOG DISCARDABLE 0, 0, 268, 98
 STYLE DS_MODALFRAME | WS_POPUP | WS_CAPTION | WS_SYSMENU
 CAPTION "About Folio"
 FONT 8, "MS Sans Serif"
 BEGIN
-    LTEXT           "Folio — Barebones Win32 Word Processor", -1, 12, 12, 216, 10
-    LTEXT           "Compatible with Windows 95 through Windows 11", -1, 12, 26, 216, 10
-    LTEXT           "Copyright (C) 2026 Andrew D. Harris <andrew2325@gmail.com>", -1, 12, 42, 216, 10
-    LTEXT           "with the help of Gemini", -1, 12, 53, 216, 10
-    LTEXT           "Licensed under GNU GPL-3.0-or-later", -1, 12, 66, 216, 10
-    DEFPUSHBUTTON   "OK", IDOK, 95, 76, 50, 14
+    ICON            IDI_APPICON, -1, 12, 14, 20, 20
+    LTEXT           "Folio — Barebones Win32 Word Processor", -1, 42, 12, 216, 10
+    LTEXT           "Compatible with Windows 95 through Windows 11", -1, 42, 26, 216, 10
+    LTEXT           "Copyright (C) 2026 Andrew D. Harris <andrew2325@gmail.com>", -1, 42, 42, 216, 10
+    LTEXT           "with the help of Gemini", -1, 42, 53, 216, 10
+    LTEXT           "Licensed under GNU GPL-3.0-or-later", -1, 42, 66, 216, 10
+    DEFPUSHBUTTON   "OK", IDOK, 109, 78, 50, 14
 END
 
 VS_VERSION_INFO VERSIONINFO

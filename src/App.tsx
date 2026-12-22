@@ -22,13 +22,14 @@ import {
   SlidersHorizontal,
   FileDown,
   ChevronDown,
+  ImagePlus,
 } from 'lucide-react';
 import { OutlinePane } from './components/OutlinePane';
 import {
   MarkdownEditor,
   type MarkdownEditorHandle,
 } from './components/MarkdownEditor';
-import { PdfPreview } from './components/PdfPreview';
+import { PdfPreview, type FocusFootnoteRequest } from './components/PdfPreview';
 import {
   PipelineView,
   type PipelineSettings,
@@ -40,7 +41,11 @@ import {
   computeStats,
   extractOutline,
   INITIAL_DOCUMENT,
+  insertPageFootnoteInMarkdown,
   SAMPLE_BIBLIOGRAPHY,
+  updateFootnoteInMarkdown,
+  updateImageWidthInMarkdown,
+  type RenderedFootnote,
 } from './utils/markdownEngine';
 import {
   buildYamlLayoutSnippet,
@@ -54,7 +59,11 @@ import {
   type ClientExportFormat,
 } from './utils/documentExporters';
 import { CPP_SOURCE_FILES } from './data/cppSourceFiles';
-import { WIN32_SOURCE_FILES } from './data/win32SourceFiles';
+import {
+  WIN32_BINARY_FILES,
+  WIN32_SOURCE_FILES,
+} from './data/win32SourceFiles';
+import folioIconSvg from '../public/folio-icon.svg?raw';
 
 type ActiveTab = 'editor' | 'pipeline' | 'source' | 'build';
 
@@ -89,9 +98,14 @@ export default function App() {
   const [pageSetup, setPageSetup] = useState<PageSetupConfig>(DEFAULT_PAGE_SETUP);
   const [pageSetupOpen, setPageSetupOpen] = useState<boolean>(false);
   const [exportMenuPos, setExportMenuPos] = useState<{ left: number; top: number } | null>(null);
+  const [imageRegistry, setImageRegistry] = useState<Record<string, string>>({});
+  const [focusFootnoteReq, setFocusFootnoteReq] = useState<FocusFootnoteRequest | null>(null);
 
   const editorRef = useRef<MarkdownEditorHandle | null>(null);
   const openFileInputRef = useRef<HTMLInputElement | null>(null);
+  const imageInputRef = useRef<HTMLInputElement | null>(null);
+  const imageUrlsRef = useRef<string[]>([]);
+  const returnCaretRef = useRef<number | null>(null);
   const exportBtnRef = useRef<HTMLButtonElement | null>(null);
   const exportMenuRef = useRef<HTMLDivElement | null>(null);
   const compileTimerRef = useRef<number | null>(null);
@@ -135,8 +149,21 @@ export default function App() {
       if (compileTimerRef.current !== null) {
         window.clearTimeout(compileTimerRef.current);
       }
+      for (const url of imageUrlsRef.current) {
+        URL.revokeObjectURL(url);
+      }
+      imageUrlsRef.current = [];
     };
   }, []);
+
+  // Zero-RAM-overhead live sync so edits, footnotes, and image changes appear immediately in the viewer
+  useEffect(() => {
+    if (!showPreview || markdown === compiledMarkdown) return;
+    const id = window.setTimeout(() => {
+      setCompiledMarkdown(markdown);
+    }, 120);
+    return () => window.clearTimeout(id);
+  }, [markdown, compiledMarkdown, showPreview]);
 
   const handleDownloadSourceBundle = useCallback(() => {
     const zipBlob = buildZipArchive([
@@ -144,9 +171,17 @@ export default function App() {
         path: `folio/${f.path}`,
         content: f.content,
       })),
+      {
+        path: 'folio/assets/folio-icon.svg',
+        content: folioIconSvg,
+      },
       ...WIN32_SOURCE_FILES.map((f) => ({
         path: `folio/${f.path}`,
         content: f.content,
+      })),
+      ...WIN32_BINARY_FILES.map((f) => ({
+        path: `folio/${f.path}`,
+        content: f.bytes,
       })),
     ]);
     const url = URL.createObjectURL(zipBlob);
@@ -257,6 +292,84 @@ export default function App() {
     [triggerCompilePreview]
   );
 
+  const handleInsertImageFile = useCallback(
+    (file: File) => {
+      const safeName = file.name.replace(/[^A-Za-z0-9._-]/g, '_') || 'image.png';
+      const relPath = `assets/${safeName}`;
+      const caption =
+        file.name
+          .replace(/\.[^.]+$/, '')
+          .replace(/[_-]+/g, ' ')
+          .trim() || 'Figure';
+      const blobUrl = URL.createObjectURL(file);
+      imageUrlsRef.current.push(blobUrl);
+
+      setImageRegistry((prev) => ({
+        ...prev,
+        [relPath]: blobUrl,
+      }));
+
+      const nextMarkdown = editorRef.current?.insertImage(caption, relPath, '80%');
+      if (typeof nextMarkdown === 'string') {
+        setIsDirty(true);
+        setCompiledMarkdown(nextMarkdown);
+        setCompileStatus(`Inserted ${relPath}`);
+      } else {
+        setCompileStatus(`Inserted ${relPath}`);
+      }
+    },
+    []
+  );
+
+  const handleInsertPageFootnote = useCallback(() => {
+    const pos = editorRef.current?.getCursorOffset() ?? markdown.length;
+    const { nextMarkdown, caretAfterRef, label, pageIndex } =
+      insertPageFootnoteInMarkdown(markdown, pos);
+    setMarkdown(nextMarkdown);
+    setCompiledMarkdown(nextMarkdown);
+    setIsDirty(true);
+    returnCaretRef.current = caretAfterRef;
+    setCompileStatus(`Inserted footnote [^${label}] at bottom of page ${pageIndex + 1}`);
+
+    if (showPreview) {
+      setFocusFootnoteReq({ label, pageIndex, nonce: Date.now() });
+    } else {
+      const defOffset = nextMarkdown.indexOf(`[^${label}]: `);
+      editorRef.current?.setCaretOffset(
+        defOffset >= 0 ? defOffset + `[^${label}]: `.length : caretAfterRef
+      );
+    }
+  }, [markdown, showPreview]);
+
+  const handleUpdateFootnote = useCallback((fn: RenderedFootnote, nextText: string) => {
+    setMarkdown((prev) => {
+      const updated = updateFootnoteInMarkdown(prev, fn, nextText);
+      setCompiledMarkdown(updated);
+      return updated;
+    });
+    setIsDirty(true);
+  }, []);
+
+  const handleResizeImage = useCallback((imageIndex: number, widthPct: number) => {
+    setMarkdown((prev) => {
+      const updated = updateImageWidthInMarkdown(prev, imageIndex, widthPct);
+      setCompiledMarkdown(updated);
+      return updated;
+    });
+    setIsDirty(true);
+    setCompileStatus(`Resized image to ${widthPct}%`);
+  }, []);
+
+  const handleReturnFocusToEditor = useCallback(() => {
+    if (returnCaretRef.current !== null) {
+      const target = returnCaretRef.current;
+      returnCaretRef.current = null;
+      editorRef.current?.setCaretOffset(target);
+    } else {
+      editorRef.current?.focus();
+    }
+  }, []);
+
   const handleSyncPageSetupToYaml = useCallback(() => {
     const snippet = buildYamlLayoutSnippet(pageSetup);
     const layoutKeys = new Set([
@@ -348,9 +461,16 @@ export default function App() {
         <button
           type="button"
           onClick={() => setActiveTab('editor')}
-          className="text-lg font-bold tracking-tight text-slate-950 whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-700"
+          className="inline-flex items-center gap-2 text-lg font-bold tracking-tight text-slate-950 whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-700"
         >
-          Folio
+          <img
+            src="/folio-icon.svg"
+            alt=""
+            width={22}
+            height={22}
+            className="h-[22px] w-[22px] shrink-0"
+          />
+          <span>Folio</span>
         </button>
 
         <nav
@@ -410,6 +530,17 @@ export default function App() {
                 onChange={(e) => {
                   const f = e.target.files?.[0];
                   if (f) handleImportFile(f);
+                  e.target.value = '';
+                }}
+              />
+              <input
+                ref={imageInputRef}
+                type="file"
+                className="hidden"
+                accept="image/png,image/jpeg,image/gif,image/webp,image/svg+xml,image/bmp,image/tiff"
+                onChange={(e) => {
+                  const f = e.target.files?.[0];
+                  if (f) handleInsertImageFile(f);
                   e.target.value = '';
                 }}
               />
@@ -488,8 +619,8 @@ export default function App() {
 
               <button
                 type="button"
-                onClick={() => editorRef.current?.insertFootnote()}
-                title="Insert Footnote ^[]"
+                onClick={handleInsertPageFootnote}
+                title="Insert bottom-of-page footnote [^n] and edit directly in the page viewer"
                 className="inline-flex h-7 items-center gap-1 rounded border border-slate-300 bg-white px-2.5 text-xs font-medium text-slate-800 hover:bg-slate-50 whitespace-nowrap shrink-0"
               >
                 <MessageSquareQuote className="h-3.5 w-3.5 text-slate-600" />
@@ -512,6 +643,15 @@ export default function App() {
               >
                 <Table className="h-3.5 w-3.5 text-slate-600" />
                 Table
+              </button>
+              <button
+                type="button"
+                onClick={() => imageInputRef.current?.click()}
+                title="Insert Image via Native File Picker (![Caption](path))"
+                className="inline-flex h-7 items-center gap-1 rounded border border-slate-300 bg-white px-2.5 text-xs font-medium text-slate-800 hover:bg-slate-50 whitespace-nowrap shrink-0"
+              >
+                <ImagePlus className="h-3.5 w-3.5 text-slate-600" />
+                Image
               </button>
               <button
                 type="button"
@@ -650,6 +790,11 @@ export default function App() {
                     pdfEngineLabel={activeEngineLabel}
                     isCompiling={isCompiling}
                     pageSetup={pageSetup}
+                    imageRegistry={imageRegistry}
+                    onResizeImage={handleResizeImage}
+                    onUpdateFootnote={handleUpdateFootnote}
+                    focusFootnoteRequest={focusFootnoteReq}
+                    onReturnFocusToEditor={handleReturnFocusToEditor}
                   />
                 </div>
               </>

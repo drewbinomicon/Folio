@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="Folio butterfly paperclip icon">
+  <defs>
+    <linearGradient id="wireGrad" x1="10%" y1="8%" x2="90%" y2="92%">
+      <stop offset="0%" stop-color="#6EB0F0" />
+      <stop offset="42%" stop-color="#2C66A8" />
+      <stop offset="78%" stop-color="#1B477A" />
+      <stop offset="100%" stop-color="#4A8CD1" />
+    </linearGradient>
+    <linearGradient id="wingFill" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#DBEAFE" stop-opacity="0.88" />
+      <stop offset="100%" stop-color="#93C5FD" stop-opacity="0.52" />
+    </linearGradient>
+    <linearGradient id="innerLoopGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#E2E8F0" />
+      <stop offset="50%" stop-color="#94A3B8" />
+      <stop offset="100%" stop-color="#475569" />
+    </linearGradient>
+  </defs>
+
+  <!-- Translucent paper-blue wing tint inside the bent paperclip loops -->
+  <path d="M 29.5 23 C 22 11, 7 11, 7.5 23.5 C 8 33.5, 17.5 35.5, 27.5 34.5 Z" fill="url(#wingFill)" />
+  <path d="M 27.5 35.5 C 16 36, 11 45, 16.5 52 C 21 57.5, 29 52.5, 29.5 43.5 Z" fill="url(#wingFill)" />
+  <path d="M 34.5 23 C 42 11, 57 11, 56.5 23.5 C 56 33.5, 46.5 35.5, 36.5 34.5 Z" fill="url(#wingFill)" />
+  <path d="M 36.5 35.5 C 48 36, 53 45, 47.5 52 C 43 57.5, 35 52.5, 34.5 43.5 Z" fill="url(#wingFill)" />
+
+  <!-- Dark crisp outline under-stroke so the icon pops on both light and dark taskbars -->
+  <g fill="none" stroke="#102A43" stroke-linecap="round" stroke-linejoin="round">
+    <!-- Left antenna & outer wing paperclip continuous wire -->
+    <path stroke-width="6.2" d="M 22 9.5 C 25.5 9.5, 28.5 14, 29.5 21.5 L 29.5 44.5 C 29.5 52.5, 21.5 57.5, 16.2 52.2 C 11 47, 14.5 36.5, 26.5 35" />
+    <path stroke-width="6.2" d="M 29.5 23 C 22 11, 7 11, 7.5 23.5 C 8 33.5, 17.5 35.5, 27.5 34.5" />
+    <!-- Right antenna & outer wing paperclip continuous wire -->
+    <path stroke-width="6.2" d="M 42 9.5 C 38.5 9.5, 35.5 14, 34.5 21.5 L 34.5 44.5 C 34.5 52.5, 42.5 57.5, 47.8 52.2 C 53 47, 49.5 36.5, 37.5 35" />
+    <path stroke-width="6.2" d="M 34.5 23 C 42 11, 57 11, 56.5 23.5 C 56 33.5, 46.5 35.5, 36.5 34.5" />
+    <!-- Classic bottom paperclip U-loop connecting left & right spines -->
+    <path stroke-width="6.2" d="M 29.5 43.5 C 29.5 50.5, 34.5 50.5, 34.5 43.5" />
+    <!-- Inner bent paperclip wing coils -->
+    <path stroke-width="4.4" d="M 25.5 27 C 21.5 19.5, 13.5 19, 14 25.5 C 14.4 30.2, 19.5 31.2, 24.5 30.5" />
+    <path stroke-width="4.4" d="M 38.5 27 C 42.5 19.5, 50.5 19, 50 25.5 C 49.6 30.2, 44.5 31.2, 39.5 30.5" />
+  </g>
+
+  <!-- Primary cobalt-steel metallic paperclip wire -->
+  <g fill="none" stroke="url(#wireGrad)" stroke-linecap="round" stroke-linejoin="round">
+    <path stroke-width="3.8" d="M 22 9.5 C 25.5 9.5, 28.5 14, 29.5 21.5 L 29.5 44.5 C 29.5 52.5, 21.5 57.5, 16.2 52.2 C 11 47, 14.5 36.5, 26.5 35" />
+    <path stroke-width="3.8" d="M 29.5 23 C 22 11, 7 11, 7.5 23.5 C 8 33.5, 17.5 35.5, 27.5 34.5" />
+    <path stroke-width="3.8" d="M 42 9.5 C 38.5 9.5, 35.5 14, 34.5 21.5 L 34.5 44.5 C 34.5 52.5, 42.5 57.5, 47.8 52.2 C 53 47, 49.5 36.5, 37.5 35" />
+    <path stroke-width="3.8" d="M 34.5 23 C 42 11, 57 11, 56.5 23.5 C 56 33.5, 46.5 35.5, 36.5 34.5" />
+    <path stroke-width="3.8" d="M 29.5 43.5 C 29.5 50.5, 34.5 50.5, 34.5 43.5" />
+  </g>
+
+  <!-- Brushed-silver inner paperclip wire coils -->
+  <g fill="none" stroke="url(#innerLoopGrad)" stroke-linecap="round" stroke-linejoin="round">
+    <path stroke-width="2.4" d="M 25.5 27 C 21.5 19.5, 13.5 19, 14 25.5 C 14.4 30.2, 19.5 31.2, 24.5 30.5" />
+    <path stroke-width="2.4" d="M 38.5 27 C 42.5 19.5, 50.5 19, 50 25.5 C 49.6 30.2, 44.5 31.2, 39.5 30.5" />
+  </g>
+
+  <!-- Bright metallic specular highlights on top wire curves -->
+  <g fill="none" stroke="#EFF6FF" stroke-width="1.15" stroke-linecap="round" opacity="0.88">
+    <path d="M 27.5 20.5 C 21.5 12.2, 9.8 12.2, 8.8 21" />
+    <path d="M 36.5 20.5 C 42.5 12.2, 54.2 12.2, 55.2 21" />
+    <path d="M 29.1 24 L 29.1 42" />
+    <path d="M 34.1 24 L 34.1 42" />
+  </g>
+</svg>

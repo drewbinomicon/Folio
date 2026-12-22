@@ -1,0 +1,46 @@
+===============================================================================
+FOLIO (WIN32 EDITION) — BUNDLED DEPENDENCIES LICENSE AGREEMENT
+===============================================================================
+
+This installer bundles standalone open-source third-party dependencies in the
+"tools\" subfolder so Folio can convert and export documents offline without
+requiring separate downloads or system PATH configuration.
+
+By selecting "Yes, I accept the licenses for the bundled dependencies" below,
+you acknowledge and accept the respective open-source licenses of each bundled
+dependency:
+
+1. Pandoc (tools\pandoc.exe)
+   Website: https://pandoc.org
+   Source:  https://github.com/jgm/pandoc
+   License: GNU General Public License v2.0 or later (GPL-2.0-or-later)
+   Purpose: Universal document converter (.docx, .odt, .epub, .tex, .rtf, .html)
+
+2. Typst (tools\typst.exe)
+   Website: https://typst.app
+   Source:  https://github.com/typst/typst
+   License: Apache License, Version 2.0 (Apache-2.0)
+   Purpose: Fast PDF typesetting engine invoked by Pandoc for F5 PDF compilation
+
+3. Optional Legacy Filter — Antiword (tools\antiword.exe, when bundled)
+   License: GNU General Public License v2.0 or later (GPL-2.0-or-later)
+   Purpose: Legacy Microsoft Word (.doc) text extraction
+
+4. Folio Core Application & Lua Pagebreak Filter (folio.exe, filters\pagebreak.lua)
+   Copyright (C) 2026 Andrew D. Harris <andrew2325@gmail.com> with the help of Gemini
+   License: GNU General Public License v3.0 or later (GPL-3.0-or-later)
+
+NO WARRANTY
+-------------------------------------------------------------------------------
+All bundled dependencies are provided by their respective authors and copyright
+holders "AS IS" without warranty of any kind, subject to their individual
+open-source licenses.
+
+CANONICAL DEPENDENCY LICENSE TEXTS
+-------------------------------------------------------------------------------
+- GNU GPL v2.0:       https://www.gnu.org/licenses/old-licenses/gpl-2.0.txt
+- Apache License 2.0: https://www.apache.org/licenses/LICENSE-2.0.txt
+
+When built via win32\build-installer.ps1 with internet access, the canonical
+upstream Apache-2.0 and GPL-2.0 license texts are appended below automatically.
+===============================================================================
